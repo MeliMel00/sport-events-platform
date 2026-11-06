@@ -93,8 +93,9 @@ footer { color: var(--muted); font-size: 13.5px; border-top: 1px solid var(--lin
     <li><a href="#couts"><span>9</span>Rester à 0 $</a></li>
     <li><a href="#erreurs"><span>10</span>Tes erreurs utiles</a></li>
     <li><a href="#idempotence"><span>11</span>L'idempotence</a></li>
-    <li><a href="#revision"><span>12</span>Se tester</a></li>
-    <li><a href="#suite"><span>13</span>La suite</a></li>
+    <li><a href="#m1"><span>12</span>M1 : l'ingestion</a></li>
+    <li><a href="#revision"><span>13</span>Se tester</a></li>
+    <li><a href="#suite"><span>14</span>La suite</a></li>
   </ol>
 </nav>
 
@@ -107,14 +108,14 @@ footer { color: var(--muted); font-size: 13.5px; border-top: 1px solid var(--lin
   <h3>Le projet</h3>
   <p><code>training-events</code> est un pipeline événementiel sur tes activités sportives. Il couvre les services et les raisonnements que la certification DVA-C03 et le monde serverless attendent. En vert, ce que tu as déjà pratiqué :</p>
   <div class="flow" aria-label="Flux du pipeline">
-    <span>POST /activities</span><i>→</i><span>API Gateway</span><i>→</i><span>SQS + DLQ</span><i>→</i><span class="done">Lambda</span><i>→</i><span>DynamoDB</span><i>→</i><span>EventBridge</span><i>→</i><span>Step Functions, SNS</span>
+    <span class="done">POST /activities</span><i>→</i><span class="done">API Gateway</span><i>→</i><span class="done">SQS + DLQ</span><i>→</i><span class="done">Lambda</span><i>→</i><span>DynamoDB</span><i>→</i><span>EventBridge</span><i>→</i><span>Step Functions, SNS</span>
   </div>
 
   <h3>Où tu en es</h3>
   <ul class="steps">
     <li><span class="tag ok">Terminé</span><div><b>M0, socle :</b> Lambda déployée, testée et détruite, questions validées.</div></li>
-    <li><span class="tag now">Prochain</span><div><b>M1, ingestion :</b> API Gateway, SQS, DLQ, import CSV depuis S3.</div></li>
-    <li><span class="tag">À venir</span><div><b>M2, traitement :</b> Lambda déclenchée par SQS, écriture idempotente dans DynamoDB.</div></li>
+    <li><span class="tag ok">Terminé</span><div><b>M1, ingestion :</b> API Gateway, SQS, DLQ, import CSV depuis S3, testé avec un CSV d'exemple.</div></li>
+    <li><span class="tag now">Prochain</span><div><b>M2, traitement :</b> Lambda déclenchée par SQS, écriture idempotente dans DynamoDB.</div></li>
     <li><span class="tag">À venir</span><div><b>M3, événements :</b> EventBridge, Step Functions, SNS.</div></li>
     <li><span class="tag">À venir</span><div><b>M4, observabilité et sécurité.</b></div></li>
     <li><span class="tag">À venir</span><div><b>M5, CI/CD et README.</b></div></li>
@@ -162,8 +163,14 @@ aws sts get-caller-identity   # le réflexe : qui suis-je, sur quel compte ?</co
 │   ├── versions.tf
 │   ├── providers.tf
 │   ├── lambda.tf
+│   ├── sqs.tf
+│   ├── api.tf
+│   ├── imports.tf
+│   ├── outputs.tf
 │   └── .terraform.lock.hcl
-└── src/hello/handler.py  # le code applicatif</code></pre>
+└── src/                  # le code applicatif
+    ├── hello/handler.py
+    └── import_csv/handler.py</code></pre>
 
   <h3>Ce qu'on versionne, et ce qu'on ne versionne jamais</h3>
   <div class="table-wrap"><table>
@@ -396,8 +403,48 @@ except ClientError as e:
   <div class="note"><b>À dire en entretien.</b> « Comme SQS livre au moins une fois et que Lambda peut réessayer, un même message peut être traité plusieurs fois. Je rends donc le traitement idempotent : je dérive la clé de l'événement et j'utilise une écriture conditionnelle dans DynamoDB, pour qu'un doublon soit sans effet. »</div>
 </section>
 
+<section id="m1">
+  <div class="eyebrow">Étape 12 · Jalon M1</div>
+  <h2>L'ingestion : faire entrer les données</h2>
+  <p>Ce jalon construit deux entrées qui mènent à la même file. Rien n'est encore traité : c'est le rôle du M2.</p>
+  <pre><code>POST /activities ─▶ API Gateway ─────────┐
+                                         ├─▶ SQS ─▶ DLQ si échecs répétés
+activities.csv ─▶ S3 ─▶ Lambda import ───┘</code></pre>
+
+  <h3>SQS : découpler</h3>
+  <p>Une file sépare celui qui produit de celui qui traite. Si le traitement tombe en panne, les messages attendent au lieu d'être perdus.</p>
+  <div class="table-wrap"><table>
+    <tr><th>Notion</th><th>Ce qu'elle veut dire</th><th>Chez toi</th></tr>
+    <tr><td><b>Délai de visibilité</b></td><td>Un message lu est caché, pas supprimé. Sans suppression à temps, il réapparaît.</td><td>60 s, au moins 6 fois le timeout de la future Lambda</td></tr>
+    <tr><td><b><code>maxReceiveCount</code></b></td><td>Le nombre de réceptions autorisées avant le passage en DLQ.</td><td>3</td></tr>
+    <tr><td><b>DLQ</b></td><td>La file où sont isolés les messages à problème, pour analyse.</td><td>Conservation de 14 jours</td></tr>
+  </table></div>
+  <p>Ton test l'a prouvé : lectures 1 à 3 réussies, lecture 4 vide, message présent dans la DLQ. Seule une suppression explicite dit à SQS qu'un message est bien traité.</p>
+
+  <h3>API Gateway : la porte d'entrée</h3>
+  <p>Ton API écrit directement dans SQS, sans Lambda intermédiaire : moins de code, et une réponse rapide au client. Elle a besoin de son propre rôle, limité à <code>sqs:SendMessage</code>, car c'est elle qui agit sur la file.</p>
+  <div class="table-wrap"><table>
+    <tr><th>Élément</th><th>Rôle</th></tr>
+    <tr><td><b>Route</b></td><td><code>POST /activities</code>. Un <code>GET</code> renvoie 404, car cette route n'existe pas.</td></tr>
+    <tr><td><b>Intégration</b></td><td><code>SQS-SendMessage</code> : envoie le corps de la requête dans la file.</td></tr>
+    <tr><td><b>Stage</b></td><td>La publication et son URL, avec la limite de débit.</td></tr>
+  </table></div>
+  <div class="note"><b>Ta décision d'architecture.</b> Une HTTP API ne propose ni modèles ni validation : un corps non JSON est accepté. Tu as choisi de valider dans la Lambda du M2 : les messages invalides finiront en DLQ. L'alternative serait une REST API, plus chère, ou une Lambda devant la file, pour renvoyer une vraie 400. Le compromis : le client reçoit un succès avant la validation.</div>
+  <div class="trap"><b>Sécurité.</b> L'API reste publique et sans authentification jusqu'au M4. La limite de débit réduit le risque sans le supprimer : détruis-la en fin de séance.</div>
+
+  <h3>L'import S3 : un événement sans serveur</h3>
+  <p>Déposer un fichier suffit à tout déclencher. Tu retrouves les deux types de droits de l'étape 6 :</p>
+  <div class="table-wrap"><table>
+    <tr><th>Qui agit ?</th><th>Droit</th><th>Dans ton code</th></tr>
+    <tr><td>S3 invoque la Lambda</td><td>Politique basée sur les ressources</td><td><code>aws_lambda_permission</code></td></tr>
+    <tr><td>La Lambda lit S3 et écrit dans SQS</td><td>Rôle d'exécution</td><td><code>s3:GetObject</code> et <code>sqs:SendMessage</code></td></tr>
+  </table></div>
+  <div class="trap"><b>Le scénario à connaître.</b> S3 invoque en asynchrone. Si le code plante à la ligne 50 d'un CSV de 100 lignes, Lambda réessaie 2 fois, depuis le début du fichier. Résultat : les lignes 1 à 50 sont en triple dans la file, et les lignes 51 à 100 ne sont jamais envoyées. L'<a href="#idempotence">idempotence</a> règle les doublons : il suffira alors de corriger le bug et de redéposer le fichier.</div>
+  <div class="note"><b>Encore à faire.</b> L'import a été testé avec un CSV d'exemple, pas avec ton vrai export Strava, dont les colonnes restent à vérifier.</div>
+</section>
+
 <section id="revision">
-  <div class="eyebrow">Étape 12</div>
+  <div class="eyebrow">Étape 13</div>
   <h2>Se tester</h2>
   <p>Réponds d'abord avec tes mots, à voix haute si possible, puis ouvre la réponse. Certaines réponses ne sont volontairement pas dans le carnet : tu peux aussi me les proposer pour qu'on les corrige ensemble.</p>
   <details>
@@ -482,11 +529,12 @@ resource "aws_cloudwatch_log_group" "hello" {
 </section>
 
 <section id="suite">
-  <div class="eyebrow">Étape 13</div>
+  <div class="eyebrow">Étape 14</div>
   <h2>La suite</h2>
   <ul class="steps">
-    <li><span class="tag now">Maintenant</span><div>M1 : une API qui reçoit une activité et la dépose dans une file SQS, avec sa DLQ.</div></li>
-    <li><span class="tag">En parallèle</span><div>Dans le cours Udemy, suivre IAM/CLI en accéléré, puis la section Lambda.</div></li>
+    <li><span class="tag now">Maintenant</span><div>M2 : une Lambda lit la file, valide chaque message et écrit dans DynamoDB de façon idempotente.</div></li>
+    <li><span class="tag">À faire</span><div>Tester l'import avec ton vrai export Strava.</div></li>
+    <li><span class="tag">En parallèle</span><div>Dans le cours Udemy, suivre IAM/CLI en accéléré, puis les sections Lambda et SQS.</div></li>
   </ul>
   <footer>Dernière mise à jour : 6 novembre 2026. Ce carnet ne contient ni ID de compte, ni email, ni secret.</footer>
 </section>
