@@ -94,8 +94,9 @@ footer { color: var(--muted); font-size: 13.5px; border-top: 1px solid var(--lin
     <li><a href="#erreurs"><span>10</span>Tes erreurs utiles</a></li>
     <li><a href="#idempotence"><span>11</span>L'idempotence</a></li>
     <li><a href="#m1"><span>12</span>M1 : l'ingestion</a></li>
-    <li><a href="#revision"><span>13</span>Se tester</a></li>
-    <li><a href="#suite"><span>14</span>La suite</a></li>
+    <li><a href="#m2"><span>13</span>Préparer M2</a></li>
+    <li><a href="#revision"><span>14</span>Se tester</a></li>
+    <li><a href="#suite"><span>15</span>La suite</a></li>
   </ol>
 </nav>
 
@@ -443,8 +444,82 @@ activities.csv ─▶ S3 ─▶ Lambda import ───┘</code></pre>
   <div class="note"><b>Encore à faire.</b> L'import a été testé avec un CSV d'exemple, pas avec ton vrai export Strava, dont les colonnes restent à vérifier.</div>
 </section>
 
+<section id="m2">
+  <div class="eyebrow">Étape 13 · Préparation du jalon M2</div>
+  <h2>Préparer le traitement</h2>
+  <p>Au M1, les messages entrent dans la file et n'en sortent jamais. Le M2 construit le consommateur : une Lambda lit la file, valide chaque message et l'enregistre dans DynamoDB.</p>
+  <pre><code>SQS ─▶ Event source mapping ─▶ Lambda process ─▶ DynamoDB
+ │                                  │
+ └─▶ DLQ  ◀── message invalide, après 3 réceptions</code></pre>
+
+  <h3>Ce qu'on va construire</h3>
+  <div class="table-wrap"><table>
+    <tr><th>Partie</th><th>Contenu</th><th>Ce que tu pratiques</th></tr>
+    <tr><td><b>1. La table</b></td><td>DynamoDB à la demande, clé de partition <code>id</code></td><td>Modèle de données, facturation</td></tr>
+    <tr><td><b>2. La Lambda</b></td><td>Validation et écriture conditionnelle</td><td>boto3, <a href="#idempotence">idempotence</a></td></tr>
+    <tr><td><b>3. Le branchement</b></td><td>Event source mapping, droits de lecture de la file</td><td>Polling, rôle d'exécution</td></tr>
+    <tr><td><b>4. Les tests</b></td><td>Message valide, doublon, message invalide, CSV</td><td>Prouver chaque comportement</td></tr>
+  </table></div>
+
+  <h3>Les décisions déjà prises</h3>
+  <div class="table-wrap"><table>
+    <tr><th>Sujet</th><th>Choix proposé</th><th>Pourquoi</th></tr>
+    <tr><td><b>Message valide</b></td><td>JSON avec <code>id</code> et <code>sport</code></td><td>Les seuls champs communs à l'API et au CSV, d'après tes tests.</td></tr>
+    <tr><td><b>Doublon</b></td><td><code>attribute_not_exists(id)</code>, sans erreur</td><td>Un doublon est un cas normal, il ne doit pas partir en DLQ.</td></tr>
+    <tr><td><b>Message invalide</b></td><td>Signalé en échec, donc en DLQ après 3 réceptions</td><td>C'est ton option C. Simple, mais il est relu 3 fois pour rien.</td></tr>
+    <tr><td><b>Timeout Lambda</b></td><td>10 secondes</td><td>Ta file a 60 s de visibilité, soit le rapport de 6 conseillé par AWS.</td></tr>
+    <tr><td><b>Lambda <code>hello</code></b></td><td>À retirer du code</td><td>Elle a rempli son rôle. À confirmer ensemble au démarrage.</td></tr>
+  </table></div>
+
+  <h3>La nouveauté : les échecs partiels</h3>
+  <p>L'event source mapping t'envoie des <b>lots</b>. Sans précaution, un seul mauvais message fait rejouer tout le lot. Avec <code>ReportBatchItemFailures</code>, tu indiques seulement ceux qui ont échoué :</p>
+  <pre><code>def lambda_handler(event, context):
+    failures = []
+    for record in event["Records"]:
+        try:
+            traiter(record["body"])
+        except Exception as e:
+            print(json.dumps({"error": str(e), "id": record["messageId"]}))
+            failures.append({"itemIdentifier": record["messageId"]})
+    return {"batchItemFailures": failures}</code></pre>
+  <div class="trap"><b>Le piège.</b> Une fois cette option activée, ce <code>return</code> est ta seule façon de signaler un échec. Si tu attrapes l'exception et que tu oublies de l'ajouter à <code>failures</code>, le message est considéré comme réussi, puis supprimé. Il est perdu sans aucune alerte.</div>
+
+  <h3>Le droit à ajouter</h3>
+  <p>Le rôle de la Lambda aura besoin de <code>sqs:ReceiveMessage</code>, <code>sqs:DeleteMessage</code> et <code>sqs:GetQueueAttributes</code> sur la file, de <code>dynamodb:PutItem</code> sur la table, et des droits de logs habituels.</p>
+
+  <h3>Les tests qui valideront M2</h3>
+  <ul class="steps">
+    <li><span class="tag">Valide</span><div><code>POST /activities</code> : l'activité apparaît dans la table et la file se vide.</div></li>
+    <li><span class="tag">Doublon</span><div>Le même <code>id</code> envoyé deux fois : une seule ligne, et rien en DLQ.</div></li>
+    <li><span class="tag">Invalide</span><div>Un corps non JSON : le message arrive en DLQ après environ 3 minutes, car chaque réception cache le message 60 s.</div></li>
+    <li><span class="tag">CSV</span><div>Déposer le CSV d'exemple deux fois : toujours 3 lignes dans la table.</div></li>
+  </ul>
+
+  <h3>Avant de commencer</h3>
+  <ul class="steps">
+    <li><span class="tag">Connexion</span><div><code>aws sso login</code>, puis <code>aws sts get-caller-identity</code>.</div></li>
+    <li><span class="tag">Déploiement</span><div>Tout a été détruit : le premier <code>apply</code> recréera aussi l'API, les files et l'import.</div></li>
+    <li><span class="tag">Cours</span><div>Facultatif : les sections DynamoDB et SQS du cours Udemy.</div></li>
+  </ul>
+  <div class="trap"><b>Le coût change.</b> Avec un event source mapping, Lambda interroge la file en continu, même vide. Détruis tout en fin de séance. Et n'oublie pas que l'API reste publique jusqu'au M4.</div>
+
+  <h3>À réfléchir d'ici là</h3>
+  <details>
+    <summary>Pourquoi le délai de visibilité doit-il dépasser le timeout de la Lambda ?</summary>
+    <div class="answer"><p>Sinon, le message réapparaît pendant que la Lambda le traite encore, et un autre traitement le reprend : c'est un doublon créé par ta configuration. AWS conseille au moins 6 fois le timeout de la fonction, pour laisser de la marge aux nouvelles tentatives.</p></div>
+  </details>
+  <details>
+    <summary>Pourquoi une écriture conditionnelle plutôt qu'un simple <code>put_item</code> ?</summary>
+    <div class="answer"><p>Un simple <code>put_item</code> avec la même clé ne crée pas de doublon, mais il écrase la ligne sans te prévenir. La condition te dit si l'activité est nouvelle : tu en auras besoin au M3, pour ne publier un événement qu'une seule fois.</p></div>
+  </details>
+  <details>
+    <summary>Pourquoi un doublon ne doit-il pas faire échouer le message ?</summary>
+    <div class="answer"><p>Parce que ce n'est pas une panne : l'activité est déjà enregistrée, le travail est fait. Le signaler en échec le ferait relire puis partir en DLQ, qui se remplirait de faux problèmes et masquerait les vrais.</p></div>
+  </details>
+</section>
+
 <section id="revision">
-  <div class="eyebrow">Étape 13</div>
+  <div class="eyebrow">Étape 14</div>
   <h2>Se tester</h2>
   <p>Réponds d'abord avec tes mots, à voix haute si possible, puis ouvre la réponse. Certaines réponses ne sont volontairement pas dans le carnet : tu peux aussi me les proposer pour qu'on les corrige ensemble.</p>
   <details>
@@ -529,10 +604,10 @@ resource "aws_cloudwatch_log_group" "hello" {
 </section>
 
 <section id="suite">
-  <div class="eyebrow">Étape 14</div>
+  <div class="eyebrow">Étape 15</div>
   <h2>La suite</h2>
   <ul class="steps">
-    <li><span class="tag now">Maintenant</span><div>M2 : une Lambda lit la file, valide chaque message et écrit dans DynamoDB de façon idempotente.</div></li>
+    <li><span class="tag now">Maintenant</span><div>M2 : une Lambda lit la file, valide chaque message et écrit dans DynamoDB de façon idempotente. Le plan est à l'<a href="#m2">étape 13</a>.</div></li>
     <li><span class="tag">À faire</span><div>Tester l'import avec ton vrai export Strava.</div></li>
     <li><span class="tag">En parallèle</span><div>Dans le cours Udemy, suivre IAM/CLI en accéléré, puis les sections Lambda et SQS.</div></li>
   </ul>
