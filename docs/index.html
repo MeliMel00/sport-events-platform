@@ -1,0 +1,516 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Carnet training-events</title>
+<style>
+:root {
+  --bg: #f7f6f2; --surface: #ffffff; --ink: #23262b; --muted: #636973; --line: #e0ddd5;
+  --accent: #0f6a68; --accent-soft: #dcefed; --warn: #8a5a00; --warn-soft: #fbf0d9;
+  --code-bg: #20242a; --code-ink: #e8eaed; --inline: #ecebe5; --todo: #e9e7e0;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #15181c; --surface: #1d2126; --ink: #e8eaed; --muted: #a1a8b2; --line: #30363d;
+    --accent: #5cc8c2; --accent-soft: #17393a; --warn: #f0c26b; --warn-soft: #3a2f18;
+    --code-bg: #0f1215; --code-ink: #e8eaed; --inline: #2a2f36; --todo: #2a2f36;
+  }
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 16px; }
+body { margin: 0; background: var(--bg); color: var(--ink);
+  font: 16px/1.65 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+.layout { display: grid; grid-template-columns: 280px minmax(0, 1fr); max-width: 1180px; margin: 0 auto; }
+nav { position: sticky; top: 0; height: 100vh; overflow-y: auto; padding: 28px 16px 28px 24px; border-right: 1px solid var(--line); }
+nav .brand { font-weight: 700; font-size: 17px; }
+nav .sub { color: var(--muted); font-size: 13px; margin: 2px 0 20px; }
+nav ol { list-style: none; margin: 0; padding: 0; }
+nav a { display: flex; gap: 10px; padding: 6px 10px; border-radius: 7px; color: var(--ink); text-decoration: none; font-size: 14px; line-height: 1.35; }
+nav a:hover { background: var(--inline); }
+nav a.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+nav a span { color: var(--muted); font-variant-numeric: tabular-nums; min-width: 1.4em; }
+nav a.active span { color: inherit; }
+main { padding: 44px 48px 90px; min-width: 0; }
+h1 { font-size: 34px; line-height: 1.15; margin: 0 0 10px; letter-spacing: -.02em; }
+h2 { font-size: 25px; line-height: 1.25; margin: 0 0 6px; letter-spacing: -.01em; }
+h3 { font-size: 17px; margin: 26px 0 6px; }
+section { padding: 36px 0; border-top: 1px solid var(--line); }
+section:first-of-type { border-top: 0; padding-top: 10px; }
+p { margin: 10px 0; }
+.lead { font-size: 18px; color: var(--muted); max-width: 62ch; }
+.eyebrow { color: var(--accent); font-size: 13px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; margin-bottom: 4px; }
+code { background: var(--inline); padding: 1px 5px; border-radius: 4px; font: .88em ui-monospace, "Cascadia Code", Consolas, monospace; overflow-wrap: anywhere; }
+pre { background: var(--code-bg); color: var(--code-ink); padding: 14px 16px; border-radius: 9px; overflow-x: auto; line-height: 1.5; margin: 12px 0; }
+pre code { background: none; padding: 0; color: inherit; overflow-wrap: normal; }
+.note, .trap { padding: 12px 16px; border-radius: 9px; margin: 16px 0; }
+.note { background: var(--accent-soft); }
+.trap { background: var(--warn-soft); }
+.note b:first-child { color: var(--accent); }
+.trap b:first-child { color: var(--warn); }
+.table-wrap { overflow-x: auto; margin: 14px 0; }
+table { border-collapse: collapse; width: 100%; font-size: 14.5px; background: var(--surface); }
+th, td { border: 1px solid var(--line); padding: 8px 11px; text-align: left; vertical-align: top; }
+th { font-weight: 650; background: var(--inline); }
+.flow { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 16px 0; font-size: 13.5px; }
+.flow span { padding: 5px 9px; border-radius: 6px; background: var(--todo); }
+.flow span.done { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.flow i { font-style: normal; color: var(--muted); }
+.steps { list-style: none; padding: 0; margin: 14px 0; }
+.steps li { display: flex; gap: 10px; align-items: baseline; padding: 6px 0; border-bottom: 1px solid var(--line); }
+.steps li:last-child { border-bottom: 0; }
+.tag { flex: none; font-size: 12px; font-weight: 650; padding: 1px 8px; border-radius: 99px; background: var(--todo); color: var(--muted); }
+.tag.ok { background: var(--accent-soft); color: var(--accent); }
+.tag.now { background: var(--warn-soft); color: var(--warn); }
+details { background: var(--surface); border: 1px solid var(--line); border-radius: 9px; margin: 12px 0; padding: 12px 16px; }
+summary { cursor: pointer; font-weight: 600; }
+details .answer { margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--line); }
+details details { background: transparent; margin-top: 10px; }
+footer { color: var(--muted); font-size: 13.5px; border-top: 1px solid var(--line); padding-top: 18px; }
+@media (max-width: 860px) {
+  .layout { display: block; }
+  nav { position: static; height: auto; padding: 18px 16px; border-right: 0; border-bottom: 1px solid var(--line); }
+  main { padding: 26px 16px 60px; }
+  h1 { font-size: 28px; }
+}
+</style>
+</head>
+<body>
+<div class="layout">
+<nav aria-label="Étapes">
+  <div class="brand">Carnet de formation</div>
+  <div class="sub">AWS serverless · training-events</div>
+  <ol id="toc">
+    <li><a href="#carte"><span>0</span>La carte</a></li>
+    <li><a href="#poste"><span>1</span>Ton poste de travail</a></li>
+    <li><a href="#acces"><span>2</span>Comptes et accès AWS</a></li>
+    <li><a href="#git"><span>3</span>Git et le repo</a></li>
+    <li><a href="#terraform"><span>4</span>La base Terraform</a></li>
+    <li><a href="#lambda"><span>5</span>Le code Lambda</a></li>
+    <li><a href="#iam"><span>6</span>Les droits IAM</a></li>
+    <li><a href="#logs"><span>7</span>Les logs</a></li>
+    <li><a href="#deploiement"><span>8</span>Déployer et vérifier</a></li>
+    <li><a href="#couts"><span>9</span>Rester à 0 $</a></li>
+    <li><a href="#erreurs"><span>10</span>Tes erreurs utiles</a></li>
+    <li><a href="#idempotence"><span>11</span>L'idempotence</a></li>
+    <li><a href="#revision"><span>12</span>Se tester</a></li>
+    <li><a href="#suite"><span>13</span>La suite</a></li>
+  </ol>
+</nav>
+
+<main>
+<section id="carte">
+  <div class="eyebrow">Étape 0</div>
+  <h1>La carte avant le territoire</h1>
+  <p class="lead">Ce carnet reprend ce que tu as construit et t'explique pourquoi c'est fait ainsi. Lis-le comme les notes d'un collègue senior : l'objectif n'est pas de retenir des commandes, mais de pouvoir défendre chaque choix en entretien.</p>
+
+  <h3>Le projet</h3>
+  <p><code>training-events</code> est un pipeline événementiel sur tes activités sportives. Il couvre les services et les raisonnements que la certification DVA-C03 et le monde serverless attendent. En vert, ce que tu as déjà pratiqué :</p>
+  <div class="flow" aria-label="Flux du pipeline">
+    <span>POST /activities</span><i>→</i><span>API Gateway</span><i>→</i><span>SQS + DLQ</span><i>→</i><span class="done">Lambda</span><i>→</i><span>DynamoDB</span><i>→</i><span>EventBridge</span><i>→</i><span>Step Functions, SNS</span>
+  </div>
+
+  <h3>Où tu en es</h3>
+  <ul class="steps">
+    <li><span class="tag now">Presque fini</span><div><b>M0, socle :</b> technique terminé, il reste les questions de l'étape 12.</div></li>
+    <li><span class="tag">À venir</span><div><b>M1, ingestion :</b> API Gateway, SQS, DLQ, import CSV depuis S3.</div></li>
+    <li><span class="tag">À venir</span><div><b>M2, traitement :</b> Lambda déclenchée par SQS, écriture idempotente dans DynamoDB.</div></li>
+    <li><span class="tag">À venir</span><div><b>M3, événements :</b> EventBridge, Step Functions, SNS.</div></li>
+    <li><span class="tag">À venir</span><div><b>M4, observabilité et sécurité.</b></div></li>
+    <li><span class="tag">À venir</span><div><b>M5, CI/CD et README.</b></div></li>
+  </ul>
+  <div class="note"><b>Pourquoi commencer si petit ?</b> Une Lambda qui dit « hello » traverse déjà toute la chaîne : code, packaging, droits, déploiement, observation, destruction. Tous les jalons suivants réutilisent cette boucle.</div>
+</section>
+
+<section id="poste">
+  <div class="eyebrow">Étape 1</div>
+  <h2>Ton poste de travail</h2>
+  <p>Tu as deux systèmes sur la même machine, et la plupart de tes premières confusions venaient de là. <b>Windows</b> et <b>WSL (Ubuntu)</b> ont chacun leurs fichiers et leurs outils. Tout le projet vit dans WSL : Terraform, l'AWS CLI, <code>gh</code> et le repo.</p>
+  <div class="table-wrap"><table>
+    <tr><th>Tu veux…</th><th>Fais ceci</th></tr>
+    <tr><td>Ouvrir le projet</td><td><code>cd ~/projets/training-events</code> puis <code>code .</code></td></tr>
+    <tr><td>Vérifier que VS Code est au bon endroit</td><td><code>WSL: Ubuntu</code> affiché en bas à gauche</td></tr>
+    <tr><td>Lancer une commande</td><td>Le terminal intégré de VS Code (<code>Ctrl+`</code>)</td></tr>
+  </table></div>
+  <div class="trap"><b>Deux pièges déjà rencontrés.</b> Le préfixe <code>!</code> dans Claude Code exécute la commande côté Windows : ton premier <code>mkdir</code> y a atterri. Et le <code>$</code> en fin d'invite n'est pas à retaper.</div>
+</section>
+
+<section id="acces">
+  <div class="eyebrow">Étape 2</div>
+  <h2>Comptes et accès AWS</h2>
+  <p>Ton installation suit le même schéma qu'en entreprise, en plus petit :</p>
+  <div class="table-wrap"><table>
+    <tr><th>Élément</th><th>Rôle</th><th>Pourquoi</th></tr>
+    <tr><td><b>Organisation</b></td><td>Regroupe tes comptes</td><td>Un compte est la frontière d'isolation la plus forte sur AWS.</td></tr>
+    <tr><td><b>Compte de gestion</b></td><td>Facturation et administration</td><td>On n'y déploie aucune charge de travail.</td></tr>
+    <tr><td><b>Compte <code>dev</code></b></td><td>Tes déploiements</td><td>Une erreur y reste contenue.</td></tr>
+    <tr><td><b>Identity Center</b></td><td>Ta connexion (<code>aws sso login</code>)</td><td>Des identifiants temporaires, 8 h au plus, au lieu de clés permanentes.</td></tr>
+  </table></div>
+  <pre><code>aws sso login
+aws sts get-caller-identity   # le réflexe : qui suis-je, sur quel compte ?</code></pre>
+  <div class="note"><b>À retenir.</b> Une clé d'accès permanente qui fuite reste valable jusqu'à ce qu'on la révoque. Un identifiant temporaire expire seul. C'est pour cela que ton <code>.env</code> ne contient aucune clé.</div>
+</section>
+
+<section id="git">
+  <div class="eyebrow">Étape 3</div>
+  <h2>Git et le repo</h2>
+  <pre><code>training-events/
+├── .gitignore
+├── .env                  # ignoré, sans secret
+├── docs/                 # ce carnet
+├── infra/                # Terraform
+│   ├── versions.tf
+│   ├── providers.tf
+│   ├── lambda.tf
+│   └── .terraform.lock.hcl
+└── src/hello/handler.py  # le code applicatif</code></pre>
+
+  <h3>Ce qu'on versionne, et ce qu'on ne versionne jamais</h3>
+  <div class="table-wrap"><table>
+    <tr><th>Fichier</th><th>Git ?</th><th>Pourquoi</th></tr>
+    <tr><td><code>.terraform.lock.hcl</code></td><td>Oui</td><td>Fige les versions exactes des providers pour tout le monde.</td></tr>
+    <tr><td><code>.terraform/</code></td><td>Non</td><td>Les plugins téléchargés, recréés par <code>terraform init</code>.</td></tr>
+    <tr><td><code>*.tfstate</code></td><td>Non</td><td>Peut contenir des données sensibles, et se partage par un backend distant.</td></tr>
+    <tr><td><code>*.zip</code></td><td>Non</td><td>Reconstruit à partir du code source.</td></tr>
+    <tr><td><code>.env</code></td><td>Non</td><td>La configuration locale reste locale.</td></tr>
+  </table></div>
+  <div class="trap"><b>Le piège de ton commit.</b> <code>git add .</code> ne prend que le dossier courant et ses sous-dossiers. Lancé depuis <code>infra/</code>, il a laissé <code>src/</code> de côté. Lis toujours <code>git status</code> avant de commiter. <code>--amend</code> a réparé le commit, ce qui est sans risque ici car rien n'était poussé.</div>
+  <div class="trap"><b>Encore ouvert.</b> Le repo n'a pas de remote : ton code n'existe que dans WSL, or tu as déjà perdu une distribution WSL. Un dépôt GitHub privé réglera le problème.</div>
+</section>
+
+<section id="terraform">
+  <div class="eyebrow">Étape 4</div>
+  <h2>La base Terraform</h2>
+  <p>Terraform compare trois choses et en déduit un plan. Si tu ne retiens qu'une idée de ce carnet, garde celle-ci :</p>
+  <div class="table-wrap"><table>
+    <tr><th>Le code</th><th>Le state</th><th>Le réel</th></tr>
+    <tr><td>Ce que tu veux</td><td>Ce que Terraform croit avoir créé</td><td>Ce qui existe vraiment chez AWS</td></tr>
+  </table></div>
+
+  <h3><code>versions.tf</code> : des builds reproductibles</h3>
+  <pre><code>required_version = "&gt;= 1.10"
+aws     = { source = "hashicorp/aws",     version = "~&gt; 5.0" }
+archive = { source = "hashicorp/archive", version = "~&gt; 2.0" }</code></pre>
+  <p><code>~&gt; 5.0</code> accepte toute version 5.x, mais jamais la 6, dont les changements peuvent casser ton code. Le fichier de verrouillage fige ensuite la version exacte.</p>
+
+  <h3><code>providers.tf</code> : où et comment</h3>
+  <pre><code>provider "aws" {
+  region = "eu-west-3"
+
+  default_tags {
+    tags = {
+      Project   = "training-events"
+      ManagedBy = "terraform"
+    }
+  }
+}</code></pre>
+  <p>Ces tags te serviront à répartir les coûts et à retrouver tes ressources. C'est grâce à eux qu'on a pu contrôler qu'il ne restait rien après le <code>destroy</code>.</p>
+
+  <h3>Le cycle de travail</h3>
+  <div class="table-wrap"><table>
+    <tr><th>Commande</th><th>Ce qu'elle fait</th><th>Touche à AWS ?</th></tr>
+    <tr><td><code>init</code></td><td>Télécharge les providers</td><td>Non</td></tr>
+    <tr><td><code>fmt</code></td><td>Remet le code en forme</td><td>Non</td></tr>
+    <tr><td><code>validate</code></td><td>Vérifie la cohérence du code</td><td>Non</td></tr>
+    <tr><td><code>plan</code></td><td>Calcule les changements</td><td>Lecture seule</td></tr>
+    <tr><td><code>apply</code></td><td>Applique les changements</td><td><b>Oui</b></td></tr>
+    <tr><td><code>destroy</code></td><td>Supprime ce que Terraform gère</td><td><b>Oui</b></td></tr>
+  </table></div>
+  <div class="note"><b>Lire un plan.</b> <code>+</code> création, <code>~</code> modification, <code>-</code> suppression, et surtout <code>-/+</code>, destruction puis recréation : c'est le symbole à surveiller, car il peut causer une coupure ou une perte de données.</div>
+</section>
+
+<section id="lambda">
+  <div class="eyebrow">Étape 5</div>
+  <h2>Le code Lambda</h2>
+  <pre><code>import json
+
+
+def lambda_handler(event, context):
+    print(json.dumps(event))
+    return {"message": "hello", "received": event}</code></pre>
+  <div class="table-wrap"><table>
+    <tr><th>Élément</th><th>Explication</th></tr>
+    <tr><td><code>event</code></td><td>Les données reçues. Sa forme dépend de la source : ton JSON aujourd'hui, un lot de messages avec SQS demain.</td></tr>
+    <tr><td><code>context</code></td><td>Les informations sur l'exécution, comme l'identifiant de requête ou le temps restant.</td></tr>
+    <tr><td><code>print</code></td><td>Tout ce qui sort sur la sortie standard arrive dans CloudWatch Logs.</td></tr>
+    <tr><td><code>return</code></td><td>La réponse renvoyée à l'appelant lors d'une invocation synchrone.</td></tr>
+  </table></div>
+
+  <h3>Du code à la fonction</h3>
+  <pre><code>data "archive_file" "hello" {
+  type        = "zip"
+  source_dir  = "${path.module}/../src/hello"
+  output_path = "${path.module}/build/hello.zip"
+}
+
+resource "aws_lambda_function" "hello" {
+  function_name    = "training-events-hello"
+  role             = aws_iam_role.hello.arn
+  handler          = "handler.lambda_handler"
+  runtime          = "python3.13"
+  architectures    = ["arm64"]
+  filename         = data.archive_file.hello.output_path
+  source_code_hash = data.archive_file.hello.output_base64sha256
+  # depends_on : voir l'étape 7
+}</code></pre>
+  <div class="table-wrap"><table>
+    <tr><th>Paramètre</th><th>Pourquoi</th></tr>
+    <tr><td><code>handler</code></td><td>Le fichier <code>handler.py</code>, puis la fonction <code>lambda_handler</code>. Le format est <code>fichier.fonction</code>.</td></tr>
+    <tr><td><code>source_code_hash</code></td><td>Sans lui, Terraform ne verrait pas que ton code a changé. L'empreinte du zip déclenche la mise à jour.</td></tr>
+    <tr><td><code>arm64</code></td><td>Environ 20 % moins cher que <code>x86_64</code> à la durée d'exécution. Attention aux dépendances compilées, qui doivent viser cette architecture.</td></tr>
+  </table></div>
+</section>
+
+<section id="iam">
+  <div class="eyebrow">Étape 6</div>
+  <h2>Les droits IAM</h2>
+  <p>C'est la partie la plus importante de M0, et la plus testée à l'examen. Un rôle répond à deux questions distinctes :</p>
+  <div class="table-wrap"><table>
+    <tr><th>Question</th><th>Document</th><th>Dans ton code</th></tr>
+    <tr><td><b>Qui</b> peut utiliser ce rôle ?</td><td>Politique de confiance</td><td><code>assume_lambda</code> : le service <code>lambda.amazonaws.com</code></td></tr>
+    <tr><td><b>Que</b> peut-il faire avec ?</td><td>Politique d'autorisations</td><td><code>hello_logs</code> : écrire ses logs, rien d'autre</td></tr>
+  </table></div>
+  <pre><code>data "aws_iam_policy_document" "hello_logs" {
+  statement {
+    actions = [
+      "logs:CreateLogStream",
+      "logs:PutLogEvents",
+    ]
+    resources = ["${aws_cloudwatch_log_group.hello.arn}:*"]
+  }
+}</code></pre>
+  <p>Tu viens d'appliquer le <b>moindre privilège</b> : deux actions, sur un seul groupe de logs. Le <code>:*</code> final désigne les flux de logs à l'intérieur de ce groupe. Il n'y a aucun <code>logs:CreateLogGroup</code>, car Terraform crée le groupe lui-même.</p>
+  <div class="note"><b>À dire en entretien.</b> Une Lambda n'a aucun droit par défaut. Si elle est compromise, l'attaquant ne dispose que des droits de son rôle : ici, écrire dans un groupe de logs.</div>
+</section>
+
+<section id="logs">
+  <div class="eyebrow">Étape 7</div>
+  <h2>Les logs</h2>
+  <p>CloudWatch Logs s'organise sur trois niveaux : le <b>groupe</b> pour une fonction, le <b>flux</b> pour un environnement d'exécution, et l'<b>événement</b> pour une ligne.</p>
+  <pre><code>resource "aws_cloudwatch_log_group" "hello" {
+  name              = "/aws/lambda/training-events-hello"
+  retention_in_days = 7
+}</code></pre>
+  <p>Le nom n'est pas libre : Lambda écrit par défaut dans <code>/aws/lambda/&lt;nom-de-la-fonction&gt;</code>.</p>
+  <pre><code>depends_on = [
+  aws_cloudwatch_log_group.hello,
+  aws_iam_role_policy.hello_logs,
+]</code></pre>
+  <p>Terraform déduit normalement l'ordre tout seul, à partir des références. Or ta fonction ne référence ni le groupe de logs ni la politique : ce <code>depends_on</code> rend ce lien explicite. La destruction suit l'ordre inverse, la fonction partant en premier.</p>
+</section>
+
+<section id="deploiement">
+  <div class="eyebrow">Étape 8</div>
+  <h2>Déployer et vérifier</h2>
+  <p>Un déploiement n'est pas terminé quand <code>apply</code> affiche du vert, mais quand tu as prouvé que tout fonctionne et que tu as nettoyé.</p>
+  <div class="table-wrap"><table>
+    <tr><th>Étape</th><th>Commande</th><th>Ce que ça prouve</th></tr>
+    <tr><td>1. Déployer</td><td><code>terraform apply</code></td><td>Les ressources se créent : <code>4 added</code>.</td></tr>
+    <tr><td>2. Contrôler</td><td><code>terraform plan</code></td><td><code>No changes</code> : le réel correspond au code.</td></tr>
+    <tr><td>3. Invoquer</td><td><code>aws lambda invoke</code></td><td>Le code tourne et renvoie sa réponse.</td></tr>
+    <tr><td>4. Observer</td><td><code>aws logs tail</code></td><td>Le rôle a bien le droit d'écrire ses logs.</td></tr>
+    <tr><td>5. Nettoyer</td><td><code>terraform destroy</code></td><td>Il ne reste rien à payer : <code>4 destroyed</code>.</td></tr>
+  </table></div>
+  <pre><code>aws lambda invoke \
+  --function-name training-events-hello \
+  --region eu-west-3 \
+  --cli-binary-format raw-in-base64-out \
+  --payload '{"sport": "run", "distance_km": 10}' \
+  /tmp/out.json
+
+aws logs tail /aws/lambda/training-events-hello --region eu-west-3 --since 10m</code></pre>
+  <div class="note"><b>Le détail qui piège.</b> Sans <code>--cli-binary-format raw-in-base64-out</code>, l'AWS CLI v2 attend un <code>--payload</code> encodé en base64. Dans les logs, Lambda ajoute aussi ses propres lignes <code>START</code>, <code>END</code> et <code>REPORT</code>. Cette dernière donne la durée et la mémoire utilisée.</div>
+</section>
+
+<section id="couts">
+  <div class="eyebrow">Étape 9</div>
+  <h2>Rester à 0 $</h2>
+  <p>Le serverless coûte à l'usage, donc presque rien au repos. Les vrais risques sont ailleurs, dans ce qui se facture à l'heure :</p>
+  <div class="table-wrap"><table>
+    <tr><th>À éviter</th><th>Prix approximatif</th><th>Alternative</th></tr>
+    <tr><td>NAT Gateway</td><td>~35 $/mois + trafic</td><td>Pas de VPC dans ce projet</td></tr>
+    <tr><td>Load balancer</td><td>~18 $/mois</td><td>API Gateway HTTP API</td></tr>
+    <tr><td>IPv4 publique</td><td>~3,60 $/mois chacune</td><td>Pas d'IP publique</td></tr>
+    <tr><td>Clé KMS client</td><td>1 $/mois par clé</td><td>Clés gérées par AWS</td></tr>
+    <tr><td>Secrets Manager</td><td>0,40 $/mois par secret</td><td>SSM Parameter Store Standard</td></tr>
+  </table></div>
+  <p>Tes filets de sécurité sont en place : budget à dépense zéro, budget de 10 $ et détection d'anomalies. Au dernier contrôle, le 6 novembre, les budgets affichaient 0,00 $ pour le mois.</p>
+  <div class="trap"><b>Pour les prochains jalons.</b> Quand une Lambda lit une file SQS, le polling génère des requêtes en continu. Garde le réflexe <code>terraform destroy</code> en fin de séance.</div>
+</section>
+
+<section id="erreurs">
+  <div class="eyebrow">Étape 10</div>
+  <h2>Tes erreurs utiles</h2>
+  <p>Chaque erreur t'a appris quelque chose. Quand un message t'est incompréhensible, demande-toi d'abord quel programme l'a affiché.</p>
+  <div class="table-wrap"><table>
+    <tr><th>Symptôme</th><th>Cause</th><th>Leçon</th></tr>
+    <tr><td><code>Explicit --user argument required…</code></td><td><code>$terraform init</code> : variable vide, donc seul <code>init</code> s'est lancé, c'est-à-dire systemd</td><td>Le <code>$</code> de l'invite ne se recopie pas.</td></tr>
+    <tr><td>Dossier introuvable dans WSL</td><td><code>!mkdir</code> exécuté côté Windows</td><td>Toujours savoir dans quel système on est.</td></tr>
+    <tr><td><code>IndentationError</code></td><td>Une fonction ne contenant que des commentaires</td><td>Python exige au moins une instruction.</td></tr>
+    <tr><td><code>Invalid reference</code></td><td>Le repère <code>___2___</code> resté dans le code</td><td>Hors guillemets, Terraform lit une référence.</td></tr>
+    <tr><td>Commit incomplet</td><td><code>git add .</code> lancé depuis <code>infra/</code></td><td>Lire <code>git status</code> avant de commiter.</td></tr>
+    <tr><td><code>*.zip.env</code> dans <code>.gitignore</code></td><td>Mon erreur : ajout à un fichier sans retour à la ligne final</td><td>Toujours relire le résultat, même pour une petite commande.</td></tr>
+  </table></div>
+</section>
+
+<section id="idempotence">
+  <div class="eyebrow">Étape 11 · Concept pour M2 et M3</div>
+  <h2>L'idempotence</h2>
+  <p>Une opération est <b>idempotente</b> si la faire plusieurs fois donne le même résultat que la faire une seule fois. Appuyer plusieurs fois sur le bouton d'un ascenseur est idempotent : il ne vient qu'une fois. Payer deux fois la même facture ne l'est pas.</p>
+
+  <h3>Pourquoi c'est indispensable ici</h3>
+  <p>AWS peut livrer un même message plusieurs fois : une file SQS standard garantit une livraison <i>au moins une fois</i>, pas <i>exactement une fois</i>. Lambda peut aussi réessayer après un échec :</p>
+  <pre><code>1. La Lambda reçoit l'activité 123
+2. Elle l'écrit dans DynamoDB          OK
+3. Elle plante juste avant de finir    ERREUR
+4. Le message réapparaît dans la file
+5. La Lambda traite de nouveau l'activité 123</code></pre>
+  <p>On ne peut pas empêcher ces doublons. On fait donc en sorte qu'ils soient <b>sans effet</b>.</p>
+
+  <h3>Trois façons d'écrire dans DynamoDB</h3>
+  <p><b>Pas idempotent :</b> un identifiant généré à chaque traitement crée une nouvelle ligne à chaque tentative.</p>
+  <pre><code>table.put_item(Item={"pk": str(uuid.uuid4()), "sport": "run"})</code></pre>
+  <p><b>Idempotent :</b> avec un identifiant venu de l'événement, la seconde écriture retombe sur la même clé, sans créer de doublon.</p>
+  <pre><code>table.put_item(Item={"pk": activity["id"], "sport": "run"})</code></pre>
+  <p><b>Encore mieux :</b> une écriture conditionnelle refuse le doublon et t'indique si l'activité est nouvelle.</p>
+  <pre><code>try:
+    table.put_item(
+        Item=item,
+        ConditionExpression="attribute_not_exists(pk)",
+    )
+except ClientError as e:
+    if e.response["Error"]["Code"] != "ConditionalCheckFailedException":
+        raise
+    # Déjà traitée : on ne fait rien, et ce n'est pas une erreur</code></pre>
+  <p>Une activité déjà traitée ne doit surtout pas faire échouer la Lambda, sinon le message serait rejoué pour rien. Les autres erreurs, elles, doivent remonter : c'est le rôle du <code>raise</code>.</p>
+
+  <h3>Les pièges à connaître</h3>
+  <div class="table-wrap"><table>
+    <tr><th>Piège</th><th>Ce qui se passe</th><th>Que faire</th></tr>
+    <tr><td><b>Compteur</b></td><td><code>total_km + 10</code> à chaque traitement compte deux fois la même course</td><td>N'additionner que si l'activité est nouvelle</td></tr>
+    <tr><td><b>Effet externe</b></td><td>Un doublon republie sur EventBridge, puis déclenche une seconde notification SNS</td><td>Ne publier que si l'activité est nouvelle</td></tr>
+    <tr><td><b>Plantage entre deux étapes</b></td><td>L'écriture réussit, la Lambda plante avant de publier, et la nouvelle tentative voit « déjà traitée » : rien n'est jamais publié</td><td>À traiter au M2-M3, par exemple avec DynamoDB Streams</td></tr>
+    <tr><td><b>Mauvais identifiant</b></td><td>Un horodatage généré dans le handler change à chaque tentative</td><td>La clé doit venir de l'événement</td></tr>
+  </table></div>
+
+  <div class="note"><b>À dire en entretien.</b> « Comme SQS livre au moins une fois et que Lambda peut réessayer, un même message peut être traité plusieurs fois. Je rends donc le traitement idempotent : je dérive la clé de l'événement et j'utilise une écriture conditionnelle dans DynamoDB, pour qu'un doublon soit sans effet. »</div>
+</section>
+
+<section id="revision">
+  <div class="eyebrow">Étape 12</div>
+  <h2>Se tester</h2>
+  <p>Réponds d'abord avec tes mots, à voix haute si possible, puis ouvre la réponse. Certaines réponses ne sont volontairement pas dans le carnet : tu peux aussi me les proposer pour qu'on les corrige ensemble.</p>
+  <details>
+    <summary>1. Rôle d'exécution ou politique basée sur les ressources ?</summary>
+    <div class="answer">
+      <p>Pense au <b>sens du flux</b>. Le rôle d'exécution contrôle ce qui <b>sort</b> de la Lambda, et la politique basée sur les ressources contrôle ce qui <b>entre</b>.</p>
+      <div class="table-wrap"><table>
+        <tr><th></th><th>Rôle d'exécution</th><th>Politique basée sur les ressources</th></tr>
+        <tr><td><b>Question</b></td><td>Que peut faire la Lambda ?</td><td>Qui peut invoquer la Lambda ?</td></tr>
+        <tr><td><b>Attachée à</b></td><td>Un rôle IAM, utilisé par la fonction</td><td>La fonction elle-même</td></tr>
+        <tr><td><b>Terraform</b></td><td><code>aws_iam_role</code> + <code>aws_iam_role_policy</code></td><td><code>aws_lambda_permission</code></td></tr>
+        <tr><td><b>Exemple</b></td><td>Écrire dans DynamoDB ou dans les logs</td><td>Autoriser API Gateway à appeler la fonction</td></tr>
+      </table></div>
+      <h3>API Gateway : politique basée sur les ressources</h3>
+      <p>API Gateway vient appeler ta fonction. C'est donc à la fonction de l'y autoriser :</p>
+      <pre><code>resource "aws_lambda_permission" "api" {
+  statement_id  = "AllowApiGateway"
+  action        = "lambda:InvokeFunction"
+  function_name = aws_lambda_function.hello.function_name
+  principal     = "apigateway.amazonaws.com"
+  source_arn    = "${aws_apigatewayv2_api.http.execution_arn}/*/*"
+}</code></pre>
+      <p><code>source_arn</code> limite l'autorisation à ton API. Sans lui, n'importe quelle API Gateway pourrait se présenter comme appelant autorisé.</p>
+      <h3>SQS : rôle d'exécution</h3>
+      <p>Avec SQS, le service Lambda va lui-même chercher les messages dans la file : c'est le <b>polling</b>, géré par un <i>event source mapping</i>. Il utilise pour cela le rôle d'exécution, qui doit autoriser <code>sqs:ReceiveMessage</code>, <code>sqs:DeleteMessage</code> et <code>sqs:GetQueueAttributes</code> sur cette file.</p>
+      <div class="trap"><b>Le piège d'examen.</b> On a tendance à dire « SQS déclenche la Lambda », et à chercher une politique sur la fonction. Retiens plutôt la règle : si la source <b>pousse</b> vers Lambda (API Gateway, SNS, S3, EventBridge), c'est une politique basée sur les ressources. Si Lambda <b>va chercher</b> (SQS, Kinesis, DynamoDB Streams), c'est le rôle d'exécution.</div>
+    </div>
+  </details>
+  <details>
+    <summary>2. Pourquoi créer le groupe de logs dans Terraform ?</summary>
+    <div class="answer">
+      <p>Si le rôle en a le droit, Lambda crée le groupe seule à la première écriture de logs. Ça fonctionne, mais tu y perds sur quatre points :</p>
+      <div class="table-wrap"><table>
+        <tr><th>Sujet</th><th>Laissé à Lambda</th><th>Créé dans Terraform</th></tr>
+        <tr><td><b>Coût</b></td><td>Rétention « n'expire jamais » : les logs s'accumulent et leur stockage se paie</td><td><code>retention_in_days = 7</code>, décidé dans le code</td></tr>
+        <tr><td><b>Nettoyage</b></td><td>Le groupe survit au <code>destroy</code>, puisque Terraform ne le connaît pas</td><td>Détruit avec le reste</td></tr>
+        <tr><td><b>Droits</b></td><td>Le rôle doit avoir <code>logs:CreateLogGroup</code></td><td>Le rôle se limite à l'écriture sur ce groupe</td></tr>
+        <tr><td><b>Conflit</b></td><td>Si le groupe existe déjà, un <code>apply</code> qui veut le créer échoue avec <code>ResourceAlreadyExistsException</code></td><td>Un seul propriétaire, donc pas de conflit</td></tr>
+      </table></div>
+      <p>Ton compte de gestion a justement 2 groupes de logs orphelins en <code>eu-west-1</code>. On ne sait pas d'où ils viennent, mais c'est le genre de reste que cette pratique évite pour tes propres déploiements.</p>
+      <div class="trap"><b>La conséquence à connaître.</b> Ton rôle n'a pas <code>logs:CreateLogGroup</code>. Si le groupe disparaissait, la fonction continuerait de répondre, mais ses logs seraient perdus, sans erreur visible à l'invocation. Quand une Lambda ne logue rien, vérifie d'abord le groupe et le rôle.</div>
+    </div>
+  </details>
+  <details>
+    <summary>3. Une exception en invocation synchrone, puis asynchrone ?</summary>
+    <div class="answer">
+      <p>La vraie question est : <b>qui reste responsable de l'échec ?</b> Selon le mode d'invocation, ce n'est pas le même acteur.</p>
+      <div class="table-wrap"><table>
+        <tr><th></th><th>Synchrone</th><th>Asynchrone</th><th>Polling SQS</th></tr>
+        <tr><td><b>Exemples</b></td><td><code>aws lambda invoke</code>, API Gateway</td><td>S3, SNS, EventBridge, <code>--invocation-type Event</code></td><td>Event source mapping</td></tr>
+        <tr><td><b>L'appelant reçoit</b></td><td>Le résultat ou l'erreur</td><td><code>202</code>, sans attendre le résultat</td><td>Pas d'appelant : Lambda lit la file</td></tr>
+        <tr><td><b>Nouvelles tentatives</b></td><td>Aucune de la part de Lambda : l'appelant décide</td><td>2 par défaut, soit 3 essais au total</td><td>Le message réapparaît après le délai de visibilité</td></tr>
+        <tr><td><b>Échec définitif</b></td><td>À l'appelant de le gérer</td><td>DLQ ou destination en échec si configurée, sinon événement perdu</td><td>DLQ de la file après <code>maxReceiveCount</code> tentatives</td></tr>
+      </table></div>
+      <h3>En synchrone</h3>
+      <p>Lambda ne réessaie pas, car l'appelant attend sa réponse. Une API Gateway renverra une erreur 5xx à son client.</p>
+      <div class="trap"><b>Le piège.</b> <code>aws lambda invoke</code> affiche <code>"StatusCode": 200</code> même si ton code plante. Ce code signifie seulement que l'appel a été accepté et exécuté. L'échec se lit dans le champ <code>"FunctionError": "Unhandled"</code>, et le détail se trouve dans le fichier de sortie (<code>errorMessage</code>, <code>errorType</code>, <code>stackTrace</code>).</div>
+      <h3>En asynchrone</h3>
+      <p>Lambda place l'événement dans une file interne et répond <code>202</code>. L'appelant ne saura donc jamais que ton code a échoué. Par défaut, Lambda réessaie après environ 1 minute, puis environ 2 minutes. <code>MaximumRetryAttempts</code> (0 à 2) et <code>MaximumEventAgeInSeconds</code> (6 h au plus) ajustent ce comportement.</p>
+      <p>Pour ne rien perdre, configure une <b>destination en échec</b> ou une <b>DLQ</b>. Préfère en général la destination : elle transmet aussi le contexte de l'erreur et accepte plus de cibles, alors qu'une DLQ se limite à SQS ou SNS.</p>
+      <h3>Avec SQS, ton futur M2</h3>
+      <p>Lambda lit les messages par lots. Si le handler plante, <b>tout le lot</b> redevient visible dans la file, y compris les messages déjà traités, sauf si tu actives <code>ReportBatchItemFailures</code>. Après <code>maxReceiveCount</code> réceptions, la file envoie le message vers sa DLQ. Cette DLQ se configure sur la file, et non sur la fonction.</p>
+      <div class="note"><b>La conséquence pour ton projet.</b> Dès qu'il y a des nouvelles tentatives, un même événement peut être traité plusieurs fois. C'est pourquoi le M2 prévoit une <b>écriture idempotente</b> dans DynamoDB : traiter deux fois une activité doit donner le même résultat qu'une seule. Le détail est à l'<a href="#idempotence">étape 11</a>.</div>
+    </div>
+  </details>
+  <details>
+    <summary>Bonus. Que permet <code>default_tags</code>, et que se passe-t-il si une ressource redéfinit la même clé ?</summary>
+    <div class="answer">
+      <p>Ces tags s'appliquent à toutes les ressources taguables gérées par ce provider, sans les répéter. Si une ressource définit la même clé, sa valeur l'emporte sur la valeur par défaut :</p>
+      <pre><code># Dans le provider : Project = "training-events", ManagedBy = "terraform"
+
+resource "aws_cloudwatch_log_group" "hello" {
+  name = "/aws/lambda/training-events-hello"
+  tags = { Project = "demo" }
+}
+
+# Tags obtenus : Project = "demo", ManagedBy = "terraform"</code></pre>
+      <p>L'attribut <code>tags_all</code> d'une ressource montre le résultat final de cette fusion.</p>
+      <div class="trap"><b>La limite.</b> Seules les ressources gérées par Terraform reçoivent ces tags. Un groupe de logs créé automatiquement par Lambda n'en aura pas : c'est une raison de plus de le déclarer dans Terraform.</div>
+    </div>
+  </details>
+</section>
+
+<section id="suite">
+  <div class="eyebrow">Étape 13</div>
+  <h2>La suite</h2>
+  <ul class="steps">
+    <li><span class="tag now">Maintenant</span><div>Répondre aux questions de l'étape 12 pour clore M0.</div></li>
+    <li><span class="tag">Conseillé</span><div>Créer le dépôt GitHub privé pour sauvegarder ton code.</div></li>
+    <li><span class="tag">En parallèle</span><div>Dans le cours Udemy, suivre IAM/CLI en accéléré, puis la section Lambda.</div></li>
+    <li><span class="tag">Ensuite</span><div>M1 : une API qui reçoit une activité et la dépose dans une file SQS, avec sa DLQ.</div></li>
+  </ul>
+  <footer>Dernière mise à jour : 6 novembre 2026. Ce carnet ne contient ni ID de compte, ni email, ni secret.</footer>
+</section>
+</main>
+</div>
+<script>
+(function () {
+  var links = Array.prototype.slice.call(document.querySelectorAll('#toc a'));
+  var byId = {};
+  links.forEach(function (a) { byId[a.getAttribute('href').slice(1)] = a; });
+  if (!('IntersectionObserver' in window)) return;
+  var io = new IntersectionObserver(function (entries) {
+    entries.forEach(function (e) {
+      if (e.isIntersecting) {
+        links.forEach(function (a) { a.classList.remove('active'); a.removeAttribute('aria-current'); });
+        byId[e.target.id].classList.add('active');
+        byId[e.target.id].setAttribute('aria-current', 'true');
+      }
+    });
+  }, { rootMargin: '-15% 0px -75% 0px' });
+  document.querySelectorAll('main section').forEach(function (s) { io.observe(s); });
+})();
+</script>
+</body>
+</html>
