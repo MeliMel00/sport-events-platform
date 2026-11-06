@@ -112,8 +112,8 @@ footer { color: var(--muted); font-size: 13.5px; border-top: 1px solid var(--lin
 
   <h3>Où tu en es</h3>
   <ul class="steps">
-    <li><span class="tag now">Presque fini</span><div><b>M0, socle :</b> technique terminé, il reste les questions de l'étape 12.</div></li>
-    <li><span class="tag">À venir</span><div><b>M1, ingestion :</b> API Gateway, SQS, DLQ, import CSV depuis S3.</div></li>
+    <li><span class="tag ok">Terminé</span><div><b>M0, socle :</b> Lambda déployée, testée et détruite, questions validées.</div></li>
+    <li><span class="tag now">Prochain</span><div><b>M1, ingestion :</b> API Gateway, SQS, DLQ, import CSV depuis S3.</div></li>
     <li><span class="tag">À venir</span><div><b>M2, traitement :</b> Lambda déclenchée par SQS, écriture idempotente dans DynamoDB.</div></li>
     <li><span class="tag">À venir</span><div><b>M3, événements :</b> EventBridge, Step Functions, SNS.</div></li>
     <li><span class="tag">À venir</span><div><b>M4, observabilité et sécurité.</b></div></li>
@@ -485,9 +485,8 @@ resource "aws_cloudwatch_log_group" "hello" {
   <div class="eyebrow">Étape 13</div>
   <h2>La suite</h2>
   <ul class="steps">
-    <li><span class="tag now">Maintenant</span><div>Répondre aux questions de l'étape 12 pour clore M0.</div></li>
+    <li><span class="tag now">Maintenant</span><div>M1 : une API qui reçoit une activité et la dépose dans une file SQS, avec sa DLQ.</div></li>
     <li><span class="tag">En parallèle</span><div>Dans le cours Udemy, suivre IAM/CLI en accéléré, puis la section Lambda.</div></li>
-    <li><span class="tag">Ensuite</span><div>M1 : une API qui reçoit une activité et la dépose dans une file SQS, avec sa DLQ.</div></li>
   </ul>
   <footer>Dernière mise à jour : 6 novembre 2026. Ce carnet ne contient ni ID de compte, ni email, ni secret.</footer>
 </section>
