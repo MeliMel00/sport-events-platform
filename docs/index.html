@@ -175,7 +175,7 @@ aws sts get-caller-identity   # le réflexe : qui suis-je, sur quel compte ?</co
     <tr><td><code>.env</code></td><td>Non</td><td>La configuration locale reste locale.</td></tr>
   </table></div>
   <div class="trap"><b>Le piège de ton commit.</b> <code>git add .</code> ne prend que le dossier courant et ses sous-dossiers. Lancé depuis <code>infra/</code>, il a laissé <code>src/</code> de côté. Lis toujours <code>git status</code> avant de commiter. <code>--amend</code> a réparé le commit, ce qui est sans risque ici car rien n'était poussé.</div>
-  <div class="trap"><b>Encore ouvert.</b> Le repo n'a pas de remote : ton code n'existe que dans WSL, or tu as déjà perdu une distribution WSL. Un dépôt GitHub privé réglera le problème.</div>
+  <div class="note"><b>Ta sauvegarde.</b> Le code est sur un dépôt GitHub privé, car tu as déjà perdu une distribution WSL. Pense à <code>git push</code> après tes commits : sans ça, ils restent dans WSL.</div>
 </section>
 
 <section id="terraform">
@@ -486,7 +486,6 @@ resource "aws_cloudwatch_log_group" "hello" {
   <h2>La suite</h2>
   <ul class="steps">
     <li><span class="tag now">Maintenant</span><div>Répondre aux questions de l'étape 12 pour clore M0.</div></li>
-    <li><span class="tag">Conseillé</span><div>Créer le dépôt GitHub privé pour sauvegarder ton code.</div></li>
     <li><span class="tag">En parallèle</span><div>Dans le cours Udemy, suivre IAM/CLI en accéléré, puis la section Lambda.</div></li>
     <li><span class="tag">Ensuite</span><div>M1 : une API qui reçoit une activité et la dépose dans une file SQS, avec sa DLQ.</div></li>
   </ul>
