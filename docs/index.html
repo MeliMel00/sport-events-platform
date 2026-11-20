@@ -137,6 +137,12 @@ main ul:not(.steps) li { margin: 6px 0; }
         <li><a href="#m2-revision"><span>7</span>Se tester</a></li>
       </ol>
     </li>
+    <li class="nav-group"><a class="group-link" href="#part-m3"><span>M3</span>Les événements</a>
+      <ol>
+        <li><a href="#m3-notions"><span>1</span>Les notions</a></li>
+        <li><a href="#m3"><span>2</span>Préparer le jalon</a></li>
+      </ol>
+    </li>
     <li class="nav-group"><a class="group-link" href="#suite"><span>→</span>La suite</a></li>
   </ol>
 </nav>
@@ -1132,11 +1138,134 @@ aws sqs get-queue-attributes --queue-url "$(terraform output -raw activities_que
   </details>
 </section>
 
+<div class="part" id="part-m3"><div class="part-kicker">Jalon M3 · Préparé</div><div class="part-title">Les événements</div><p>Annoncer chaque nouvelle activité sur un bus d'événements, et laisser d'autres services y réagir sans que le traitement les connaisse.</p></div>
+
+<section id="m3-notions">
+  <div class="eyebrow">M3 · Étape 1 · Les notions</div>
+  <h2>Les notions</h2>
+  <p>Jusqu'ici, chaque pièce appelait la suivante : l'API remplit la file, la file déclenche la Lambda. Au M3, on change de logique. Le traitement <b>annonce</b> « une activité vient d'être enregistrée », sans savoir qui écoute. Ceux que ça intéresse s'abonnent. Ajouter un abonné ne demande aucune modification du traitement : c'est le <b>découplage</b>.</p>
+
+  <h3>EventBridge : le bus d'événements</h3>
+  <p>Un <b>bus</b> reçoit des événements. Des <b>règles</b> les filtrent et les envoient vers des <b>cibles</b> (SNS, Step Functions, Lambda, SQS…). Un événement est un JSON à l'enveloppe fixe :</p>
+<pre><code>{
+  "source":      "training-events.processing",   ← qui l'émet
+  "detail-type": "ActivityRecorded",             ← ce qui s'est passé, au passé
+  "detail":      { "id": "2001", "sport": "Run", "date": "…" }
+}</code></pre>
+  <p>Une règle décrit les événements qu'elle veut avec un <b>event pattern</b>. Elle ne réagit qu'à ce qui correspond :</p>
+<pre><code>{ "source": ["training-events.processing"], "detail-type": ["ActivityRecorded"] }
+{ "detail-type": ["ActivityRecorded"], "detail": { "sport": ["Run"] } }   ← seulement les courses</code></pre>
+  <div class="table-wrap"><table>
+    <tr><th></th><th>SQS</th><th>SNS</th><th>EventBridge</th></tr>
+    <tr><td>Modèle</td><td>Une file, un consommateur qui tire</td><td>Un sujet, des abonnés qui reçoivent</td><td>Un bus, des règles qui filtrent et routent</td></tr>
+    <tr><td>Filtrage</td><td>Aucun</td><td>Simple, sur les attributs</td><td>Riche, sur tout le contenu</td></tr>
+    <tr><td>Cibles</td><td>Le consommateur</td><td>SQS, Lambda, HTTP, email, SMS</td><td>Plus de 20 services AWS</td></tr>
+    <tr><td>Quand</td><td>Lisser la charge, absorber les pannes</td><td>Diffuser vite à beaucoup d'abonnés</td><td>Router des événements métier entre domaines</td></tr>
+  </table></div>
+
+  <h3>Le piège du M2 : écrire, puis publier</h3>
+  <p>Le plus simple serait d'appeler <code>PutEvents</code> dans ta Lambda, juste après le <code>put_item</code>. Mais rappelle-toi le tableau des pièges de l'<a href="#idempotence">idempotence</a> :</p>
+<pre><code>1. put_item(2001)          OK, l'activité est en base
+2. Lambda plante           avant PutEvents
+3. Message rejoué          put_item → doublon, ignoré
+4. Résultat                l'événement n'est JAMAIS publié</code></pre>
+  <p>Deux écritures dans deux systèmes ne sont jamais atomiques. La solution classique : n'écrire qu'à un seul endroit, la table, et laisser <b>la table elle-même</b> annoncer ses changements.</p>
+
+  <h3>DynamoDB Streams : le journal des changements</h3>
+  <p>Une fois activé, un <b>stream</b> enregistre chaque modification de la table pendant 24 h : <code>INSERT</code>, <code>MODIFY</code> ou <code>REMOVE</code>, avec l'image de la ligne. Une ligne nouvelle produit un <code>INSERT</code>. Un doublon refusé par ta condition ne produit <b>rien</b>, puisque rien n'est écrit. Le stream ne publie donc que les vraies nouvelles activités, sans une ligne de code.</p>
+
+  <h3>EventBridge Pipes : brancher une source sur une cible</h3>
+  <p>Un <b>pipe</b> relie une source (stream, file SQS…) à une cible, avec un filtre et une transformation au milieu, sans Lambda. Ici : stream de la table → seulement les <code>INSERT</code> → mise en forme → bus EventBridge.</p>
+
+  <h3>SNS : la notification</h3>
+  <p>Un <b>sujet</b> SNS diffuse chaque message à ses abonnés. On abonnera ton adresse email : SNS t'enverra un email de confirmation, et rien ne partira avant que tu cliques dessus.</p>
+
+  <h3>Step Functions : l'orchestrateur</h3>
+  <p>Une <b>machine à états</b> enchaîne des étapes décrites en JSON (le langage ASL) : choix, attentes, appels de services, nouvelles tentatives, gestion d'erreur. Elle peut appeler DynamoDB <b>directement</b>, sans Lambda. Chaque exécution est visible pas à pas dans la console : c'est parfait pour comprendre un flux.</p>
+  <div class="table-wrap"><table>
+    <tr><th></th><th>Standard</th><th>Express</th></tr>
+    <tr><td>Durée max</td><td>1 an</td><td>5 minutes</td></tr>
+    <tr><td>Exécution</td><td>Exactement une fois</td><td>Au moins une fois</td></tr>
+    <tr><td>Prix</td><td>Par transition d'état (4 000 gratuites par mois)</td><td>Par exécution et durée</td></tr>
+    <tr><td>Pour</td><td>Workflows longs, auditables, à faible volume</td><td>Gros volumes courts</td></tr>
+  </table></div>
+
+  <h3>Deux façons d'autoriser une cible</h3>
+  <p>Tu as vu au M0 la différence entre rôle d'exécution et politique basée sur les ressources. EventBridge utilise les deux, selon la cible :</p>
+  <ul>
+    <li><b>Step Functions</b> : la règle reçoit un <b>rôle IAM</b> qu'EventBridge endosse pour appeler <code>states:StartExecution</code>.</li>
+    <li><b>SNS</b> : c'est le <b>sujet</b> qui porte une politique autorisant <code>events.amazonaws.com</code> à publier.</li>
+  </ul>
+</section>
+
+<section id="m3">
+  <div class="eyebrow">M3 · Étape 2 · Préparation</div>
+  <h2>Préparer le jalon M3</h2>
+<pre><code>DynamoDB ─▶ Stream ─▶ Pipe (INSERT seulement) ─▶ Bus training-events
+                                                   │
+                         règle « toutes les activités » ├─▶ SNS ─▶ ton email
+                         règle « toutes les activités » └─▶ Step Functions ─▶ stats de la semaine</code></pre>
+  <h3>Ce qu'on va construire</h3>
+  <p>Tout va dans un nouveau dossier <code>infra/modules/events/</code>, branché dans <code>main.tf</code> à la suite de <code>processing</code>.</p>
+  <div class="table-wrap"><table>
+    <tr><th>Partie</th><th>Contenu</th><th>Ce que tu pratiques</th></tr>
+    <tr><td>1. Le stream</td><td>Activer le stream sur la table, l'exposer en output de <code>processing</code></td><td>Streams, contrat entre étapes</td></tr>
+    <tr><td>2. Le bus et le pipe</td><td>Bus <code>training-events</code>, pipe stream → bus filtré sur <code>INSERT</code></td><td>Event patterns, Pipes, rôle du pipe</td></tr>
+    <tr><td>3. La notification</td><td>Sujet SNS, abonnement email, règle vers SNS</td><td>Fan-out, politique basée sur les ressources</td></tr>
+    <tr><td>4. Le workflow</td><td>Machine à états Standard : compteur par semaine et par sport dans DynamoDB</td><td>ASL, intégration directe, rôle de la règle</td></tr>
+    <tr><td>5. Les tests</td><td>Activité, doublon, invalide, CSV</td><td>Suivre un événement de bout en bout</td></tr>
+  </table></div>
+
+  <h3>Les décisions à valider au démarrage</h3>
+  <div class="table-wrap"><table>
+    <tr><th>Sujet</th><th>Choix proposé</th><th>Pourquoi</th></tr>
+    <tr><td>Publication</td><td>Stream + Pipe, pas de <code>PutEvents</code> dans la Lambda</td><td>Plus de risque d'activité enregistrée mais jamais annoncée. Ta Lambda M2 ne change pas.</td></tr>
+    <tr><td>Bus</td><td>Un bus dédié <code>training-events</code></td><td>Le bus <code>default</code> reçoit déjà les événements AWS : on sépare le métier.</td></tr>
+    <tr><td>Événement</td><td><code>source</code> = <code>training-events.processing</code>, <code>detail-type</code> = <code>ActivityRecorded</code></td><td>Un nom au passé : un événement est un fait accompli.</td></tr>
+    <tr><td>Step Functions</td><td>Standard, sans Lambda</td><td>Gratuit à ton volume, exécutions visibles, appel direct à DynamoDB.</td></tr>
+    <tr><td>Stats</td><td>Une ligne <code>stats#2026-W47#Run</code> dans la même table, compteur incrémenté</td><td>Pas de nouvelle table. Attention, un compteur n'est pas idempotent : on en discutera.</td></tr>
+    <tr><td>Email</td><td>Variable Terraform dans <code>terraform.tfvars</code>, ignoré par git</td><td>Ton adresse ne doit jamais finir dans le repo.</td></tr>
+  </table></div>
+
+  <div class="trap"><b>Un piège à anticiper.</b> Les lignes <code>stats#…</code> sont écrites dans la table qui a un stream. Leur création produit aussi un <code>INSERT</code>… qui serait annoncé comme une activité, puis compté, et ainsi de suite. Le filtre du pipe devra ne laisser passer que les vraies activités.</div>
+
+  <h3>Les tests qui valideront M3</h3>
+  <div class="table-wrap"><table>
+    <tr><th>Test</th><th>Attendu</th></tr>
+    <tr><td>Activité valide</td><td>1 email, 1 exécution Step Functions réussie, compteur de la semaine à 1</td></tr>
+    <tr><td>Doublon</td><td>Aucun email, aucune exécution : rien n'est écrit, donc rien dans le stream</td></tr>
+    <tr><td>Invalide</td><td>Rien côté M3 : le message part en DLQ comme au M2</td></tr>
+    <tr><td>CSV de 3 activités</td><td>3 emails, 3 exécutions, compteurs Run, Ride et Swim à 1</td></tr>
+  </table></div>
+
+  <h3>Avant de commencer</h3>
+  <div class="table-wrap"><table>
+    <tr><td><b>Connexion</b></td><td><code>aws sso login --use-device-code</code>, puis <code>aws sts get-caller-identity</code>.</td></tr>
+    <tr><td><b>Email</b></td><td>Garde ta boîte mail ouverte : il faudra confirmer l'abonnement SNS.</td></tr>
+    <tr><td><b>Cours</b></td><td>Udemy : sections EventBridge, SNS, Step Functions et DynamoDB Streams.</td></tr>
+  </table></div>
+  <div class="note"><b>Le coût.</b> Step Functions Standard : 4 000 transitions gratuites par mois. SNS : 1 000 emails gratuits par mois. EventBridge et Pipes : environ 1 $ et 0,40 $ par <i>million</i> d'événements, donc moins d'un centime pour tes tests. Les lectures du stream restent dans l'offre gratuite de DynamoDB Streams (2,5 millions par mois). On détruit tout en fin de séance, comme d'habitude.</div>
+
+  <h3>À réfléchir d'ici là</h3>
+  <details>
+    <summary>Pourquoi annoncer « ActivityRecorded » plutôt qu'appeler directement SNS et Step Functions depuis la Lambda ?</summary>
+    <div class="answer"><p>Parce que la Lambda devrait alors connaître tous ses consommateurs, avoir leurs droits et gérer leurs pannes. Avec un bus, elle annonce un fait. Ajouter un consommateur, c'est ajouter une règle, sans toucher au traitement.</p></div>
+  </details>
+  <details>
+    <summary>Pourquoi un doublon ne déclenchera-t-il aucun email ?</summary>
+    <div class="answer"><p>L'écriture conditionnelle est refusée, donc la table ne change pas, et le stream n'enregistre que les changements. Pas de changement, pas d'événement.</p></div>
+  </details>
+  <details>
+    <summary>EventBridge livre au moins une fois. Que risque ton compteur de stats ?</summary>
+    <div class="answer"><p>D'être incrémenté deux fois pour la même activité si l'événement est livré deux fois. C'est le piège « compteur » du tableau de l'idempotence. Une piste : mémoriser les id déjà comptés dans la ligne de stats, et ne compter que si l'id n'y est pas, avec une écriture conditionnelle.</p></div>
+  </details>
+</section>
+
 <section id="suite">
   <div class="eyebrow">Et après</div>
   <h2>La suite</h2>
   <ul class="steps">
-    <li><span class="tag now">Prochain</span><div>M3 : publier un événement sur EventBridge, seulement quand l'activité est nouvelle, puis le consommer avec Step Functions et SNS.</div></li>
+    <li><span class="tag now">Prochain</span><div>M3 : annoncer chaque nouvelle activité sur EventBridge et y réagir avec SNS et Step Functions. Le plan est à l'<a href="#m3">étape 2 de M3</a>.</div></li>
     <li><span class="tag">À faire</span><div>Tester l'import avec ton vrai export Strava.</div></li>
     <li><span class="tag">En parallèle</span><div>Udemy, cours DVA de Stéphane Maarek : sections 1 à 11 en accéléré (quiz à plus de 80 %), puis Lambda, SQS et DynamoDB. Avant M3 : EventBridge, SNS et Step Functions.</div></li>
   </ul>
