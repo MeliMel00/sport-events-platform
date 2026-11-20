@@ -4,3 +4,5 @@
 *.tfplan
 *.zip
 .env
+.build/
+__pycache__/

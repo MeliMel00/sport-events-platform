@@ -73,6 +73,20 @@ footer { color: var(--muted); font-size: 13.5px; border-top: 1px solid var(--lin
   main { padding: 26px 16px 60px; }
   h1 { font-size: 28px; }
 }
+
+.nav-group { margin-top: 14px; }
+nav a.group-link { font-weight: 700; }
+nav a.group-link span { color: var(--accent); }
+.nav-group ol { margin: 2px 0 0 15px; padding-left: 7px; border-left: 1px solid var(--line); }
+.nav-group ol a { font-size: 13.5px; padding: 4px 8px; }
+.part { margin: 44px 0 0; padding: 22px 24px; border-radius: 12px; background: var(--accent-soft); }
+.part-kicker { color: var(--accent); font-size: 13px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
+.part-title { font-size: 30px; font-weight: 750; line-height: 1.2; letter-spacing: -.02em; margin-top: 2px; }
+.part p { margin: 6px 0 0; max-width: 62ch; }
+.part + section { border-top: 0; }
+main ul:not(.steps) { padding-left: 22px; }
+main ul:not(.steps) li { margin: 6px 0; }
+@media (max-width: 860px) { .part { padding: 18px 16px; } .part-title { font-size: 25px; } }
 </style>
 </head>
 <body>
@@ -81,51 +95,80 @@ footer { color: var(--muted); font-size: 13.5px; border-top: 1px solid var(--lin
   <div class="brand">Carnet de formation</div>
   <div class="sub">AWS serverless · training-events</div>
   <ol id="toc">
-    <li><a href="#carte"><span>0</span>La carte</a></li>
-    <li><a href="#poste"><span>1</span>Ton poste de travail</a></li>
-    <li><a href="#acces"><span>2</span>Comptes et accès AWS</a></li>
-    <li><a href="#git"><span>3</span>Git et le repo</a></li>
-    <li><a href="#terraform"><span>4</span>La base Terraform</a></li>
-    <li><a href="#lambda"><span>5</span>Le code Lambda</a></li>
-    <li><a href="#iam"><span>6</span>Les droits IAM</a></li>
-    <li><a href="#logs"><span>7</span>Les logs</a></li>
-    <li><a href="#deploiement"><span>8</span>Déployer et vérifier</a></li>
-    <li><a href="#couts"><span>9</span>Rester à 0 $</a></li>
-    <li><a href="#erreurs"><span>10</span>Tes erreurs utiles</a></li>
-    <li><a href="#idempotence"><span>11</span>L'idempotence</a></li>
-    <li><a href="#m1"><span>12</span>M1 : l'ingestion</a></li>
-    <li><a href="#m2"><span>13</span>Préparer M2</a></li>
-    <li><a href="#revision"><span>14</span>Se tester</a></li>
-    <li><a href="#suite"><span>15</span>La suite</a></li>
+    <li><a class="group-link" href="#carte"><span>·</span>Vue d'ensemble</a></li>
+    <li class="nav-group"><a class="group-link" href="#part-m0"><span>M0</span>Le socle</a>
+      <ol>
+        <li><a href="#poste"><span>1</span>Ton poste de travail</a></li>
+        <li><a href="#acces"><span>2</span>Comptes et accès AWS</a></li>
+        <li><a href="#git"><span>3</span>Git et le repo</a></li>
+        <li><a href="#terraform"><span>4</span>La base Terraform</a></li>
+        <li><a href="#lambda"><span>5</span>Le code Lambda</a></li>
+        <li><a href="#iam"><span>6</span>Les droits IAM</a></li>
+        <li><a href="#logs"><span>7</span>Les logs</a></li>
+        <li><a href="#deploiement"><span>8</span>Déployer et vérifier</a></li>
+        <li><a href="#couts"><span>9</span>Rester à 0 $</a></li>
+        <li><a href="#erreurs"><span>10</span>Tes erreurs utiles</a></li>
+        <li><a href="#revision"><span>11</span>Se tester</a></li>
+      </ol>
+    </li>
+    <li class="nav-group"><a class="group-link" href="#part-m1"><span>M1</span>L'ingestion</a>
+      <ol>
+        <li><a href="#m1-notions"><span>1</span>Pourquoi une file</a></li>
+        <li><a href="#m1-sqs"><span>2</span>La file et sa DLQ</a></li>
+        <li><a href="#m1-dlq-test"><span>3</span>Voir un message en DLQ</a></li>
+        <li><a href="#m1-api"><span>4</span>L'API POST /activities</a></li>
+        <li><a href="#m1-validation"><span>5</span>Où valider les messages</a></li>
+        <li><a href="#m1-import"><span>6</span>L'import depuis S3</a></li>
+        <li><a href="#m1-droits"><span>7</span>Les droits, récapitulatif</a></li>
+        <li><a href="#m1-verif"><span>8</span>Déployer et vérifier</a></li>
+        <li><a href="#m1-couts"><span>9</span>Les coûts</a></li>
+        <li><a href="#m1-erreurs"><span>10</span>Tes erreurs utiles</a></li>
+        <li><a href="#m1-revision"><span>11</span>Se tester</a></li>
+      </ol>
+    </li>
+    <li class="nav-group"><a class="group-link" href="#part-m2"><span>M2</span>Le traitement</a>
+      <ol>
+        <li><a href="#idempotence"><span>1</span>L'idempotence</a></li>
+        <li><a href="#m2"><span>2</span>Préparer le jalon</a></li>
+        <li><a href="#m2-structure"><span>3</span>Ranger le repo</a></li>
+        <li><a href="#m2-code"><span>4</span>Ce que tu as construit</a></li>
+        <li><a href="#m2-tests"><span>5</span>Les tests</a></li>
+        <li><a href="#m2-erreurs"><span>6</span>Tes erreurs utiles</a></li>
+        <li><a href="#m2-revision"><span>7</span>Se tester</a></li>
+      </ol>
+    </li>
+    <li class="nav-group"><a class="group-link" href="#suite"><span>→</span>La suite</a></li>
   </ol>
 </nav>
 
 <main>
 <section id="carte">
-  <div class="eyebrow">Étape 0</div>
+  <div class="eyebrow">Vue d'ensemble</div>
   <h1>La carte avant le territoire</h1>
   <p class="lead">Ce carnet reprend ce que tu as construit et t'explique pourquoi c'est fait ainsi. Lis-le comme les notes d'un collègue senior : l'objectif n'est pas de retenir des commandes, mais de pouvoir défendre chaque choix en entretien.</p>
 
   <h3>Le projet</h3>
   <p><code>training-events</code> est un pipeline événementiel sur tes activités sportives. Il couvre les services et les raisonnements que la certification DVA-C03 et le monde serverless attendent. En vert, ce que tu as déjà pratiqué :</p>
   <div class="flow" aria-label="Flux du pipeline">
-    <span class="done">POST /activities</span><i>→</i><span class="done">API Gateway</span><i>→</i><span class="done">SQS + DLQ</span><i>→</i><span class="done">Lambda</span><i>→</i><span>DynamoDB</span><i>→</i><span>EventBridge</span><i>→</i><span>Step Functions, SNS</span>
+    <span class="done">POST /activities</span><i>→</i><span class="done">API Gateway</span><i>→</i><span class="done">SQS + DLQ</span><i>→</i><span class="done">Lambda</span><i>→</i><span class="done">DynamoDB</span><i>→</i><span>EventBridge</span><i>→</i><span>Step Functions, SNS</span>
   </div>
 
   <h3>Où tu en es</h3>
   <ul class="steps">
     <li><span class="tag ok">Terminé</span><div><b>M0, socle :</b> Lambda déployée, testée et détruite, questions validées.</div></li>
     <li><span class="tag ok">Terminé</span><div><b>M1, ingestion :</b> API Gateway, SQS, DLQ, import CSV depuis S3, testé avec un CSV d'exemple.</div></li>
-    <li><span class="tag now">Prochain</span><div><b>M2, traitement :</b> Lambda déclenchée par SQS, écriture idempotente dans DynamoDB.</div></li>
-    <li><span class="tag">À venir</span><div><b>M3, événements :</b> EventBridge, Step Functions, SNS.</div></li>
+    <li><span class="tag ok">Terminé</span><div><b>M2, traitement :</b> Lambda déclenchée par SQS, écriture idempotente dans DynamoDB, 4 tests réussis.</div></li>
+    <li><span class="tag now">Prochain</span><div><b>M3, événements :</b> EventBridge, Step Functions, SNS.</div></li>
     <li><span class="tag">À venir</span><div><b>M4, observabilité et sécurité.</b></div></li>
     <li><span class="tag">À venir</span><div><b>M5, CI/CD et README.</b></div></li>
   </ul>
   <div class="note"><b>Pourquoi commencer si petit ?</b> Une Lambda qui dit « hello » traverse déjà toute la chaîne : code, packaging, droits, déploiement, observation, destruction. Tous les jalons suivants réutilisent cette boucle.</div>
 </section>
 
+<div class="part" id="part-m0"><div class="part-kicker">Jalon M0 · Terminé</div><div class="part-title">Le socle</div><p>Déployer une Lambda minimale en Terraform, l'invoquer, lire ses logs, puis tout détruire.</p></div>
+
 <section id="poste">
-  <div class="eyebrow">Étape 1</div>
+  <div class="eyebrow">M0 · Étape 1</div>
   <h2>Ton poste de travail</h2>
   <p>Tu as deux systèmes sur la même machine, et la plupart de tes premières confusions venaient de là. <b>Windows</b> et <b>WSL (Ubuntu)</b> ont chacun leurs fichiers et leurs outils. Tout le projet vit dans WSL : Terraform, l'AWS CLI, <code>gh</code> et le repo.</p>
   <div class="table-wrap"><table>
@@ -138,7 +181,7 @@ footer { color: var(--muted); font-size: 13.5px; border-top: 1px solid var(--lin
 </section>
 
 <section id="acces">
-  <div class="eyebrow">Étape 2</div>
+  <div class="eyebrow">M0 · Étape 2</div>
   <h2>Comptes et accès AWS</h2>
   <p>Ton installation suit le même schéma qu'en entreprise, en plus petit :</p>
   <div class="table-wrap"><table>
@@ -154,7 +197,7 @@ aws sts get-caller-identity   # le réflexe : qui suis-je, sur quel compte ?</co
 </section>
 
 <section id="git">
-  <div class="eyebrow">Étape 3</div>
+  <div class="eyebrow">M0 · Étape 3</div>
   <h2>Git et le repo</h2>
   <pre><code>training-events/
 ├── .gitignore
@@ -187,7 +230,7 @@ aws sts get-caller-identity   # le réflexe : qui suis-je, sur quel compte ?</co
 </section>
 
 <section id="terraform">
-  <div class="eyebrow">Étape 4</div>
+  <div class="eyebrow">M0 · Étape 4</div>
   <h2>La base Terraform</h2>
   <p>Terraform compare trois choses et en déduit un plan. Si tu ne retiens qu'une idée de ce carnet, garde celle-ci :</p>
   <div class="table-wrap"><table>
@@ -228,7 +271,7 @@ archive = { source = "hashicorp/archive", version = "~&gt; 2.0" }</code></pre>
 </section>
 
 <section id="lambda">
-  <div class="eyebrow">Étape 5</div>
+  <div class="eyebrow">M0 · Étape 5</div>
   <h2>Le code Lambda</h2>
   <pre><code>import json
 
@@ -259,7 +302,7 @@ resource "aws_lambda_function" "hello" {
   architectures    = ["arm64"]
   filename         = data.archive_file.hello.output_path
   source_code_hash = data.archive_file.hello.output_base64sha256
-  # depends_on : voir l'étape 7
+  # depends_on : voir l'étape 7 de M0
 }</code></pre>
   <div class="table-wrap"><table>
     <tr><th>Paramètre</th><th>Pourquoi</th></tr>
@@ -270,7 +313,7 @@ resource "aws_lambda_function" "hello" {
 </section>
 
 <section id="iam">
-  <div class="eyebrow">Étape 6</div>
+  <div class="eyebrow">M0 · Étape 6</div>
   <h2>Les droits IAM</h2>
   <p>C'est la partie la plus importante de M0, et la plus testée à l'examen. Un rôle répond à deux questions distinctes :</p>
   <div class="table-wrap"><table>
@@ -292,7 +335,7 @@ resource "aws_lambda_function" "hello" {
 </section>
 
 <section id="logs">
-  <div class="eyebrow">Étape 7</div>
+  <div class="eyebrow">M0 · Étape 7</div>
   <h2>Les logs</h2>
   <p>CloudWatch Logs s'organise sur trois niveaux : le <b>groupe</b> pour une fonction, le <b>flux</b> pour un environnement d'exécution, et l'<b>événement</b> pour une ligne.</p>
   <pre><code>resource "aws_cloudwatch_log_group" "hello" {
@@ -308,7 +351,7 @@ resource "aws_lambda_function" "hello" {
 </section>
 
 <section id="deploiement">
-  <div class="eyebrow">Étape 8</div>
+  <div class="eyebrow">M0 · Étape 8</div>
   <h2>Déployer et vérifier</h2>
   <p>Un déploiement n'est pas terminé quand <code>apply</code> affiche du vert, mais quand tu as prouvé que tout fonctionne et que tu as nettoyé.</p>
   <div class="table-wrap"><table>
@@ -331,7 +374,7 @@ aws logs tail /aws/lambda/training-events-hello --region eu-west-3 --since 10m</
 </section>
 
 <section id="couts">
-  <div class="eyebrow">Étape 9</div>
+  <div class="eyebrow">M0 · Étape 9</div>
   <h2>Rester à 0 $</h2>
   <p>Le serverless coûte à l'usage, donc presque rien au repos. Les vrais risques sont ailleurs, dans ce qui se facture à l'heure :</p>
   <div class="table-wrap"><table>
@@ -347,7 +390,7 @@ aws logs tail /aws/lambda/training-events-hello --region eu-west-3 --since 10m</
 </section>
 
 <section id="erreurs">
-  <div class="eyebrow">Étape 10</div>
+  <div class="eyebrow">M0 · Étape 10</div>
   <h2>Tes erreurs utiles</h2>
   <p>Chaque erreur t'a appris quelque chose. Quand un message t'est incompréhensible, demande-toi d'abord quel programme l'a affiché.</p>
   <div class="table-wrap"><table>
@@ -361,8 +404,488 @@ aws logs tail /aws/lambda/training-events-hello --region eu-west-3 --since 10m</
   </table></div>
 </section>
 
+<section id="revision">
+  <div class="eyebrow">M0 · Étape 11</div>
+  <h2>Se tester sur M0</h2>
+  <p>Réponds d'abord avec tes mots, à voix haute si possible, puis ouvre la réponse. Certaines réponses ne sont volontairement pas dans le carnet : tu peux aussi me les proposer pour qu'on les corrige ensemble.</p>
+  <details>
+    <summary>1. Rôle d'exécution ou politique basée sur les ressources ?</summary>
+    <div class="answer">
+      <p>Pense au <b>sens du flux</b>. Le rôle d'exécution contrôle ce qui <b>sort</b> de la Lambda, et la politique basée sur les ressources contrôle ce qui <b>entre</b>.</p>
+      <div class="table-wrap"><table>
+        <tr><th></th><th>Rôle d'exécution</th><th>Politique basée sur les ressources</th></tr>
+        <tr><td><b>Question</b></td><td>Que peut faire la Lambda ?</td><td>Qui peut invoquer la Lambda ?</td></tr>
+        <tr><td><b>Attachée à</b></td><td>Un rôle IAM, utilisé par la fonction</td><td>La fonction elle-même</td></tr>
+        <tr><td><b>Terraform</b></td><td><code>aws_iam_role</code> + <code>aws_iam_role_policy</code></td><td><code>aws_lambda_permission</code></td></tr>
+        <tr><td><b>Exemple</b></td><td>Écrire dans DynamoDB ou dans les logs</td><td>Autoriser API Gateway à appeler la fonction</td></tr>
+      </table></div>
+      <h3>API Gateway : politique basée sur les ressources</h3>
+      <p>API Gateway vient appeler ta fonction. C'est donc à la fonction de l'y autoriser :</p>
+      <pre><code>resource "aws_lambda_permission" "api" {
+  statement_id  = "AllowApiGateway"
+  action        = "lambda:InvokeFunction"
+  function_name = aws_lambda_function.hello.function_name
+  principal     = "apigateway.amazonaws.com"
+  source_arn    = "${aws_apigatewayv2_api.http.execution_arn}/*/*"
+}</code></pre>
+      <p><code>source_arn</code> limite l'autorisation à ton API. Sans lui, n'importe quelle API Gateway pourrait se présenter comme appelant autorisé.</p>
+      <h3>SQS : rôle d'exécution</h3>
+      <p>Avec SQS, le service Lambda va lui-même chercher les messages dans la file : c'est le <b>polling</b>, géré par un <i>event source mapping</i>. Il utilise pour cela le rôle d'exécution, qui doit autoriser <code>sqs:ReceiveMessage</code>, <code>sqs:DeleteMessage</code> et <code>sqs:GetQueueAttributes</code> sur cette file.</p>
+      <div class="trap"><b>Le piège d'examen.</b> On a tendance à dire « SQS déclenche la Lambda », et à chercher une politique sur la fonction. Retiens plutôt la règle : si la source <b>pousse</b> vers Lambda (API Gateway, SNS, S3, EventBridge), c'est une politique basée sur les ressources. Si Lambda <b>va chercher</b> (SQS, Kinesis, DynamoDB Streams), c'est le rôle d'exécution.</div>
+    </div>
+  </details>
+  <details>
+    <summary>2. Pourquoi créer le groupe de logs dans Terraform ?</summary>
+    <div class="answer">
+      <p>Si le rôle en a le droit, Lambda crée le groupe seule à la première écriture de logs. Ça fonctionne, mais tu y perds sur quatre points :</p>
+      <div class="table-wrap"><table>
+        <tr><th>Sujet</th><th>Laissé à Lambda</th><th>Créé dans Terraform</th></tr>
+        <tr><td><b>Coût</b></td><td>Rétention « n'expire jamais » : les logs s'accumulent et leur stockage se paie</td><td><code>retention_in_days = 7</code>, décidé dans le code</td></tr>
+        <tr><td><b>Nettoyage</b></td><td>Le groupe survit au <code>destroy</code>, puisque Terraform ne le connaît pas</td><td>Détruit avec le reste</td></tr>
+        <tr><td><b>Droits</b></td><td>Le rôle doit avoir <code>logs:CreateLogGroup</code></td><td>Le rôle se limite à l'écriture sur ce groupe</td></tr>
+        <tr><td><b>Conflit</b></td><td>Si le groupe existe déjà, un <code>apply</code> qui veut le créer échoue avec <code>ResourceAlreadyExistsException</code></td><td>Un seul propriétaire, donc pas de conflit</td></tr>
+      </table></div>
+      <p>Ton compte de gestion a justement 2 groupes de logs orphelins en <code>eu-west-1</code>. On ne sait pas d'où ils viennent, mais c'est le genre de reste que cette pratique évite pour tes propres déploiements.</p>
+      <div class="trap"><b>La conséquence à connaître.</b> Ton rôle n'a pas <code>logs:CreateLogGroup</code>. Si le groupe disparaissait, la fonction continuerait de répondre, mais ses logs seraient perdus, sans erreur visible à l'invocation. Quand une Lambda ne logue rien, vérifie d'abord le groupe et le rôle.</div>
+    </div>
+  </details>
+  <details>
+    <summary>3. Une exception en invocation synchrone, puis asynchrone ?</summary>
+    <div class="answer">
+      <p>La vraie question est : <b>qui reste responsable de l'échec ?</b> Selon le mode d'invocation, ce n'est pas le même acteur.</p>
+      <div class="table-wrap"><table>
+        <tr><th></th><th>Synchrone</th><th>Asynchrone</th><th>Polling SQS</th></tr>
+        <tr><td><b>Exemples</b></td><td><code>aws lambda invoke</code>, API Gateway</td><td>S3, SNS, EventBridge, <code>--invocation-type Event</code></td><td>Event source mapping</td></tr>
+        <tr><td><b>L'appelant reçoit</b></td><td>Le résultat ou l'erreur</td><td><code>202</code>, sans attendre le résultat</td><td>Pas d'appelant : Lambda lit la file</td></tr>
+        <tr><td><b>Nouvelles tentatives</b></td><td>Aucune de la part de Lambda : l'appelant décide</td><td>2 par défaut, soit 3 essais au total</td><td>Le message réapparaît après le délai de visibilité</td></tr>
+        <tr><td><b>Échec définitif</b></td><td>À l'appelant de le gérer</td><td>DLQ ou destination en échec si configurée, sinon événement perdu</td><td>DLQ de la file après <code>maxReceiveCount</code> tentatives</td></tr>
+      </table></div>
+      <h3>En synchrone</h3>
+      <p>Lambda ne réessaie pas, car l'appelant attend sa réponse. Une API Gateway renverra une erreur 5xx à son client.</p>
+      <div class="trap"><b>Le piège.</b> <code>aws lambda invoke</code> affiche <code>"StatusCode": 200</code> même si ton code plante. Ce code signifie seulement que l'appel a été accepté et exécuté. L'échec se lit dans le champ <code>"FunctionError": "Unhandled"</code>, et le détail se trouve dans le fichier de sortie (<code>errorMessage</code>, <code>errorType</code>, <code>stackTrace</code>).</div>
+      <h3>En asynchrone</h3>
+      <p>Lambda place l'événement dans une file interne et répond <code>202</code>. L'appelant ne saura donc jamais que ton code a échoué. Par défaut, Lambda réessaie après environ 1 minute, puis environ 2 minutes. <code>MaximumRetryAttempts</code> (0 à 2) et <code>MaximumEventAgeInSeconds</code> (6 h au plus) ajustent ce comportement.</p>
+      <p>Pour ne rien perdre, configure une <b>destination en échec</b> ou une <b>DLQ</b>. Préfère en général la destination : elle transmet aussi le contexte de l'erreur et accepte plus de cibles, alors qu'une DLQ se limite à SQS ou SNS.</p>
+      <h3>Avec SQS, ton futur M2</h3>
+      <p>Lambda lit les messages par lots. Si le handler plante, <b>tout le lot</b> redevient visible dans la file, y compris les messages déjà traités, sauf si tu actives <code>ReportBatchItemFailures</code>. Après <code>maxReceiveCount</code> réceptions, la file envoie le message vers sa DLQ. Cette DLQ se configure sur la file, et non sur la fonction.</p>
+      <div class="note"><b>La conséquence pour ton projet.</b> Dès qu'il y a des nouvelles tentatives, un même événement peut être traité plusieurs fois. C'est pourquoi le M2 prévoit une <b>écriture idempotente</b> dans DynamoDB : traiter deux fois une activité doit donner le même résultat qu'une seule. Le détail est à l'<a href="#idempotence">étape 1 de M2</a>.</div>
+    </div>
+  </details>
+  <details>
+    <summary>Bonus. Que permet <code>default_tags</code>, et que se passe-t-il si une ressource redéfinit la même clé ?</summary>
+    <div class="answer">
+      <p>Ces tags s'appliquent à toutes les ressources taguables gérées par ce provider, sans les répéter. Si une ressource définit la même clé, sa valeur l'emporte sur la valeur par défaut :</p>
+      <pre><code># Dans le provider : Project = "training-events", ManagedBy = "terraform"
+
+resource "aws_cloudwatch_log_group" "hello" {
+  name = "/aws/lambda/training-events-hello"
+  tags = { Project = "demo" }
+}
+
+# Tags obtenus : Project = "demo", ManagedBy = "terraform"</code></pre>
+      <p>L'attribut <code>tags_all</code> d'une ressource montre le résultat final de cette fusion.</p>
+      <div class="trap"><b>La limite.</b> Seules les ressources gérées par Terraform reçoivent ces tags. Un groupe de logs créé automatiquement par Lambda n'en aura pas : c'est une raison de plus de le déclarer dans Terraform.</div>
+    </div>
+  </details>
+</section>
+
+<div class="part" id="part-m1"><div class="part-kicker">Jalon M1 · Terminé, testé avec un CSV d'exemple</div><div class="part-title">L'ingestion</div><p>Construire deux entrées, une API et un import de fichier, qui déposent les activités dans une même file.</p></div>
+
+<section id="m1-notions">
+  <div class="eyebrow">M1 · Étape 1</div>
+  <h2>Pourquoi une file d'attente</h2>
+  <p>Sans file, celui qui envoie une activité dépend directement de celui qui la traite : si le traitement tombe en panne, la donnée est perdue. Une file les <b>découple</b>. Le producteur dépose, le consommateur traite à son rythme, et les messages attendent en cas de panne ou de pic.</p>
+  <pre><code>Sans file :  API ─▶ Traitement          (traitement en panne = donnée perdue)
+Avec file :  API ─▶ SQS ─▶ Traitement    (traitement en panne = messages en attente)</code></pre>
+
+  <h3>Les notions à connaître</h3>
+  <div class="table-wrap"><table>
+    <tr><th>Notion</th><th>Ce qu'elle veut dire</th><th>Valeurs</th></tr>
+    <tr><td><b>Délai de visibilité</b></td><td>Un message lu n'est pas supprimé, seulement caché. Sans suppression à temps, il réapparaît.</td><td>30 s par défaut, 12 h au maximum</td></tr>
+    <tr><td><b>Rétention</b></td><td>La durée de conservation d'un message non traité.</td><td>4 jours par défaut, 14 jours au maximum</td></tr>
+    <tr><td><b>Long polling</b></td><td>La lecture attend qu'un message arrive, au lieu de répondre vide aussitôt. Moins de requêtes, donc moins cher.</td><td><code>--wait-time-seconds</code>, 20 s au maximum</td></tr>
+    <tr><td><b>DLQ</b></td><td>Une file séparée qui isole les messages à problème, pour les analyser.</td><td>Une file SQS ordinaire</td></tr>
+    <tr><td><b><code>maxReceiveCount</code></b></td><td>Le nombre de réceptions autorisées avant le passage en DLQ.</td><td>3 chez toi</td></tr>
+  </table></div>
+
+  <h3>File standard ou FIFO ?</h3>
+  <div class="table-wrap"><table>
+    <tr><th></th><th>Standard (la tienne)</th><th>FIFO</th></tr>
+    <tr><td><b>Livraison</b></td><td>Au moins une fois : des doublons sont possibles</td><td>Sans doublon, dans une fenêtre de 5 minutes</td></tr>
+    <tr><td><b>Ordre</b></td><td>Non garanti</td><td>Garanti par groupe de messages</td></tr>
+    <tr><td><b>Débit</b></td><td>Pratiquement illimité</td><td>Plus limité</td></tr>
+    <tr><td><b>Nom</b></td><td>Libre</td><td>Doit finir par <code>.fifo</code></td></tr>
+  </table></div>
+  <p>Tu as choisi une file standard : l'ordre de tes activités n'a pas d'importance, et tes doublons seront absorbés par l'<a href="#idempotence">idempotence</a>.</p>
+  <div class="note"><b>À dire en entretien.</b> « SQS découple le producteur du consommateur. Je prends une file standard par défaut et je rends mon traitement idempotent. Je passe en FIFO seulement si l'ordre est une vraie exigence métier. »</div>
+</section>
+
+<section id="m1-sqs">
+  <div class="eyebrow">M1 · Étape 2</div>
+  <h2>La file et sa DLQ</h2>
+  <pre><code># La file des messages à problème
+resource "aws_sqs_queue" "activities_dlq" {
+  name                      = "training-events-activities-dlq"
+  message_retention_seconds = 1209600 # 14 jours, le maximum
+}
+
+# La file principale
+resource "aws_sqs_queue" "activities" {
+  name                       = "training-events-activities"
+  visibility_timeout_seconds = 60
+
+  redrive_policy = jsonencode({
+    deadLetterTargetArn = aws_sqs_queue.activities_dlq.arn
+    maxReceiveCount     = 3
+  })
+}</code></pre>
+  <div class="table-wrap"><table>
+    <tr><th>Paramètre</th><th>Pourquoi cette valeur</th></tr>
+    <tr><td><code>message_retention_seconds</code> de la DLQ</td><td>14 jours te laissent le temps d'analyser les messages à problème.</td></tr>
+    <tr><td><code>visibility_timeout_seconds = 60</code></td><td>AWS conseille au moins 6 fois le timeout de la Lambda consommatrice, qui sera de 10 s au M2.</td></tr>
+    <tr><td><code>redrive_policy</code></td><td>Relie la file à sa DLQ. <code>jsonencode</code> transforme l'objet Terraform en JSON, le format attendu par SQS.</td></tr>
+    <tr><td><code>maxReceiveCount = 3</code></td><td>Assez pour absorber une panne passagère, sans relire indéfiniment un message cassé.</td></tr>
+  </table></div>
+  <p>La DLQ est déclarée, mais Terraform n'exige aucun ordre d'écriture dans le fichier : la référence à <code>activities_dlq.arn</code> suffit pour qu'il la crée en premier.</p>
+
+  <h3><code>outputs.tf</code> : récupérer des valeurs</h3>
+  <p>Une sortie affiche une valeur connue seulement après le déploiement, ce qui évite de la chercher dans la console :</p>
+  <pre><code>output "activities_queue_url" {
+  value = aws_sqs_queue.activities.url
+}</code></pre>
+  <pre><code>QUEUE=$(terraform output -raw activities_queue_url)</code></pre>
+  <p><code>-raw</code> retire les guillemets, pour pouvoir placer la valeur dans une variable du terminal.</p>
+  <div class="trap"><b>Le piège de la DLQ.</b> Sur une file standard, l'âge d'un message part de son <b>dépôt d'origine</b>, pas de son arrivée en DLQ. Un message déjà ancien peut donc expirer dans la DLQ plus tôt que prévu. C'est pourquoi on lui donne une rétention plus longue qu'à la file principale.</div>
+</section>
+
+<section id="m1-dlq-test">
+  <div class="eyebrow">M1 · Étape 3</div>
+  <h2>Voir un message partir en DLQ</h2>
+  <p>Pour prouver que la DLQ fonctionne, tu as lu un message sans jamais le supprimer :</p>
+  <pre><code>aws sqs send-message --queue-url "$QUEUE" --message-body '{"id": "1", "sport": "run"}'
+
+for i in 1 2 3 4; do
+  aws sqs receive-message --queue-url "$QUEUE" --visibility-timeout 1 --wait-time-seconds 2 \
+    --query 'Messages[0].Body' --output text
+  sleep 2
+done</code></pre>
+  <h3>Ton résultat, expliqué</h3>
+  <div class="table-wrap"><table>
+    <tr><th>Lecture</th><th>Tu as vu</th><th>Ce que SQS a fait</th></tr>
+    <tr><td>1 à 3</td><td><code>{"id": "1", "sport": "run"}</code></td><td>Compte la réception, cache le message 1 s, puis il réapparaît faute de suppression</td></tr>
+    <tr><td>4</td><td><code>None</code></td><td>Le compteur dépasserait 3 : le message part en DLQ au lieu de t'être donné</td></tr>
+    <tr><td>DLQ</td><td><code>{"id": "1", "sport": "run"}</code></td><td>Le message est conservé pour analyse</td></tr>
+  </table></div>
+  <div class="note"><b>L'idée clé.</b> Une lecture ne prouve rien : le consommateur peut planter juste après. <b>Seule une suppression explicite (<code>delete-message</code>) dit à SQS que le message est bien traité.</b> Au M2, l'event source mapping fera cette suppression pour toi quand ta Lambda réussit.</div>
+  <div class="trap"><b>Ne confonds pas.</b> Tu avais répondu « 1 essai puis 2 retry ». Le chiffre tombe juste, mais ici personne ne réessaie automatiquement : c'est SQS qui compte les réceptions. Les 2 nouvelles tentatives, c'est Lambda en invocation asynchrone.</div>
+  <p><code>--visibility-timeout 1</code> remplace les 60 s de la file pour cette seule lecture : c'est un raccourci de test, sans quoi il aurait fallu attendre 3 minutes.</p>
+</section>
+
+<section id="m1-api">
+  <div class="eyebrow">M1 · Étape 4</div>
+  <h2>L'API POST /activities</h2>
+  <p>API Gateway écrit <b>directement</b> dans SQS, sans Lambda intermédiaire. Il y a moins de code à maintenir et le client est vite servi, puisque le traitement se fait ensuite.</p>
+  <div class="table-wrap"><table>
+    <tr><th>Élément</th><th>Son rôle</th><th>Image</th></tr>
+    <tr><td><b>API</b></td><td>L'API elle-même</td><td>Le bâtiment</td></tr>
+    <tr><td><b>Stage</b></td><td>La version publiée, avec son URL</td><td>L'adresse</td></tr>
+    <tr><td><b>Route</b></td><td>Associe <code>POST /activities</code> à une intégration</td><td>La porte d'entrée</td></tr>
+    <tr><td><b>Intégration</b></td><td>Ce qu'on fait de la requête : l'envoyer dans SQS</td><td>Le coursier</td></tr>
+    <tr><td><b>Rôle IAM</b></td><td>Autorise API Gateway à écrire dans la file</td><td>Le badge du coursier</td></tr>
+  </table></div>
+
+  <h3>L'intégration et la route</h3>
+  <pre><code>resource "aws_apigatewayv2_integration" "sqs" {
+  api_id                 = aws_apigatewayv2_api.http.id
+  integration_type       = "AWS_PROXY"
+  integration_subtype    = "SQS-SendMessage"
+  credentials_arn        = aws_iam_role.api_to_sqs.arn
+  payload_format_version = "1.0"
+
+  request_parameters = {
+    QueueUrl    = aws_sqs_queue.activities.url
+    MessageBody = "$request.body"
+  }
+}
+
+resource "aws_apigatewayv2_route" "post_activities" {
+  api_id    = aws_apigatewayv2_api.http.id
+  route_key = "POST /activities"
+  target    = "integrations/${aws_apigatewayv2_integration.sqs.id}"
+}</code></pre>
+  <div class="table-wrap"><table>
+    <tr><th>Paramètre</th><th>Explication</th></tr>
+    <tr><td><code>integration_subtype</code></td><td>L'action AWS native à appeler : ici, déposer un message.</td></tr>
+    <tr><td><code>credentials_arn</code></td><td>Le rôle qu'API Gateway utilise pour agir sur SQS.</td></tr>
+    <tr><td><code>"$request.body"</code></td><td>Le corps de la requête HTTP devient le contenu du message. C'est une variable d'API Gateway, et non de Terraform.</td></tr>
+    <tr><td><code>route_key</code></td><td>Le format <code>MÉTHODE /chemin</code>. C'est pourquoi ton <code>GET</code> renvoie une 404.</td></tr>
+  </table></div>
+
+  <h3>La publication et sa limite de débit</h3>
+  <pre><code>resource "aws_apigatewayv2_stage" "default" {
+  api_id      = aws_apigatewayv2_api.http.id
+  name        = "$default"
+  auto_deploy = true
+
+  default_route_settings {
+    throttling_rate_limit  = 5
+    throttling_burst_limit = 10
+  }
+}</code></pre>
+  <p><code>$default</code> publie l'API à la racine de son URL, et <code>auto_deploy</code> publie chaque changement. Au-delà de la limite, API Gateway répond <code>429 Too Many Requests</code>, sans rien déposer dans la file.</p>
+
+  <h3>Le test</h3>
+  <pre><code>API=$(terraform output -raw api_url)
+
+curl -i -X POST "${API}activities" \
+  -H 'content-type: application/json' \
+  -d '{"id": "2", "sport": "bike", "distance_km": 30}'</code></pre>
+  <p>L'URL de sortie finit déjà par <code>/</code>, d'où <code>${API}activities</code> sans barre supplémentaire.</p>
+  <div class="trap"><b>Sécurité.</b> Ton API est publique et sans authentification jusqu'au M4. La limite de débit réduit le risque sans le supprimer. Détruis-la en fin de séance et ne partage pas son URL.</div>
+</section>
+
+<section id="m1-validation">
+  <div class="eyebrow">M1 · Étape 5</div>
+  <h2>Ta décision : où valider les messages</h2>
+  <p>Ton test l'a montré : un corps <code>ceci nest pas du json</code> est accepté. Tu as tout de suite proposé un modèle et un rejet en 400, ce qui était le bon réflexe. Seulement, <b>une HTTP API ne propose ni modèles ni validation</b> : cette fonction appartient à la REST API.</p>
+  <div class="table-wrap"><table>
+    <tr><th></th><th>HTTP API (la tienne)</th><th>REST API</th></tr>
+    <tr><td><b>Prix</b></td><td>Environ 1 $ par million</td><td>Environ 3,50 $ par million</td></tr>
+    <tr><td><b>Modèles et validation</b></td><td>Non</td><td>Oui</td></tr>
+    <tr><td><b>Clés d'API et plans d'usage</b></td><td>Non</td><td>Oui</td></tr>
+    <tr><td><b>Authentification JWT intégrée</b></td><td>Oui</td><td>Via Cognito ou un authorizer Lambda</td></tr>
+  </table></div>
+
+  <h3>Les 3 options</h3>
+  <div class="table-wrap"><table>
+    <tr><th>Option</th><th>Avantage</th><th>Inconvénient</th></tr>
+    <tr><td><b>A. Passer en REST API</b></td><td>Une vraie 400, sans code</td><td>Plus cher et plus de configuration</td></tr>
+    <tr><td><b>B. Mettre une Lambda devant SQS</b></td><td>Une vraie 400, avec une validation sur mesure</td><td>Plus de code, et l'API dépend de cette Lambda</td></tr>
+    <tr><td><b>C. Valider dans la Lambda du M2 (ton choix)</b></td><td>Architecture simple, et le mauvais message finit en DLQ</td><td>Le client reçoit un succès avant la validation</td></tr>
+  </table></div>
+  <div class="note"><b>À dire en entretien.</b> « Une HTTP API ne valide pas le corps des requêtes. J'ai validé après la file pour garder une architecture simple, en acceptant que le client reçoive un succès avant la validation. Sur une API exposée à des clients externes, je choisirais plutôt une REST API ou une Lambda en amont, pour renvoyer une 400. »</div>
+  <p>Ce qui compte ici, c'est de savoir nommer ce que tu acceptes de perdre. Un choix assumé vaut mieux qu'une solution « parfaite » que tu ne saurais pas défendre.</p>
+</section>
+
+<section id="m1-import">
+  <div class="eyebrow">M1 · Étape 6</div>
+  <h2>L'import du CSV depuis S3</h2>
+  <p>Déposer un fichier suffit à tout déclencher, sans serveur qui surveille le dossier :</p>
+  <pre><code>activities.csv ─▶ S3 ─(notification)─▶ Lambda import ─▶ SQS</code></pre>
+
+  <h3>Le bucket</h3>
+  <pre><code>resource "aws_s3_bucket" "imports" {
+  bucket_prefix = "training-events-imports-"
+  force_destroy = true # dev uniquement : destroy supprime aussi les fichiers
+}
+
+resource "aws_s3_bucket_public_access_block" "imports" {
+  bucket                  = aws_s3_bucket.imports.id
+  block_public_acls       = true
+  block_public_policy     = true
+  ignore_public_acls      = true
+  restrict_public_buckets = true
+}</code></pre>
+  <div class="table-wrap"><table>
+    <tr><th>Paramètre</th><th>Pourquoi</th></tr>
+    <tr><td><code>bucket_prefix</code></td><td>Le nom d'un bucket est unique au monde. Terraform complète ce préfixe avec un suffixe aléatoire pour éviter les conflits.</td></tr>
+    <tr><td><code>force_destroy</code></td><td>Sans lui, <code>destroy</code> échoue sur un bucket non vide. À proscrire en production, où il effacerait les données.</td></tr>
+    <tr><td><code>public_access_block</code></td><td>Interdit tout accès public au bucket, même en cas d'erreur de configuration plus tard.</td></tr>
+  </table></div>
+
+  <h3>Le code, ligne par ligne</h3>
+  <pre><code>s3 = boto3.client("s3")
+sqs = boto3.client("sqs")
+QUEUE_URL = os.environ["QUEUE_URL"]
+
+
+def lambda_handler(event, context):
+    for record in event["Records"]:
+        bucket = record["s3"]["bucket"]["name"]
+        key = urllib.parse.unquote_plus(record["s3"]["object"]["key"])
+
+        obj = s3.get_object(Bucket=bucket, Key=key)
+        content = obj["Body"].read().decode("utf-8-sig")
+
+        sent = 0
+        for row in csv.DictReader(io.StringIO(content)):
+            message = {
+                "id": row["Activity ID"],
+                "date": row["Activity Date"],
+                "sport": row["Activity Type"],
+            }
+            sqs.send_message(QueueUrl=QUEUE_URL, MessageBody=json.dumps(message))
+            sent += 1
+
+        print(json.dumps({"file": key, "sent": sent}))</code></pre>
+  <div class="table-wrap"><table>
+    <tr><th>Élément</th><th>Explication</th></tr>
+    <tr><td>Clients hors du handler</td><td>Créés une fois par environnement d'exécution, puis réutilisés : les invocations suivantes sont plus rapides.</td></tr>
+    <tr><td><code>os.environ</code></td><td>L'adresse de la file vient de Terraform (<code>environment</code>), rien n'est écrit en dur.</td></tr>
+    <tr><td><code>event["Records"]</code></td><td>Une notification S3 peut contenir plusieurs enregistrements, d'où la boucle.</td></tr>
+    <tr><td><code>unquote_plus</code></td><td>S3 encode le nom du fichier dans l'événement : un espace y devient un <code>+</code>.</td></tr>
+    <tr><td><code>utf-8-sig</code></td><td>Retire un éventuel caractère invisible en début de fichier, fréquent dans les CSV.</td></tr>
+    <tr><td><code>DictReader</code></td><td>Lit chaque ligne comme un dictionnaire, indexé par le nom des colonnes.</td></tr>
+    <tr><td><code>print(...)</code></td><td>Un log structuré en JSON, facile à filtrer dans CloudWatch.</td></tr>
+  </table></div>
+  <p>La Lambda a un <code>timeout = 120</code>, car elle envoie un message par ligne et un vrai export peut en compter beaucoup. Le timeout par défaut de 3 secondes serait trop court.</p>
+
+  <h3>Le déclencheur</h3>
+  <pre><code>resource "aws_lambda_permission" "allow_s3" {
+  statement_id   = "AllowS3Invoke"
+  action         = "lambda:InvokeFunction"
+  function_name  = aws_lambda_function.import_csv.function_name
+  principal      = "s3.amazonaws.com"
+  source_arn     = aws_s3_bucket.imports.arn
+  source_account = data.aws_caller_identity.current.account_id
+}
+
+resource "aws_s3_bucket_notification" "imports" {
+  bucket = aws_s3_bucket.imports.id
+
+  lambda_function {
+    lambda_function_arn = aws_lambda_function.import_csv.arn
+    events              = ["s3:ObjectCreated:*"]
+    filter_suffix       = ".csv"
+  }
+
+  depends_on = [aws_lambda_permission.allow_s3]
+}</code></pre>
+  <ul>
+    <li><b><code>source_account</code></b> : l'ARN d'un bucket ne contient pas d'ID de compte. Ce paramètre garantit que le bucket autorisé appartient bien à ton compte.</li>
+    <li><b><code>filter_suffix</code></b> : seuls les <code>.csv</code> déclenchent la Lambda.</li>
+    <li><b><code>depends_on</code></b> : S3 vérifie qu'il a le droit d'invoquer la Lambda quand on crée la notification. La permission doit donc exister avant. C'est encore un lien que Terraform ne peut pas deviner.</li>
+  </ul>
+
+  <div class="trap"><b>Le scénario à connaître.</b> S3 invoque en <b>asynchrone</b>. Si le code plante à la ligne 50 d'un CSV de 100 lignes, Lambda réessaie 2 fois, depuis le début du fichier. Résultat : les lignes 1 à 50 sont en triple dans la file, et les lignes 51 à 100 ne sont jamais envoyées. L'<a href="#idempotence">idempotence</a> règle les doublons, et il suffira ensuite de corriger le bug et de redéposer le fichier.</div>
+  <div class="trap"><b>Une boucle à éviter.</b> Si une Lambda écrit dans le bucket qui la déclenche, elle se relance sans fin, et la facture avec. Ce n'est pas le cas ici, car la tienne écrit dans SQS.</div>
+</section>
+
+<section id="m1-droits">
+  <div class="eyebrow">M1 · Étape 7</div>
+  <h2>Les droits, le récapitulatif</h2>
+  <p>M1 applique dans la réalité la distinction vue à l'<a href="#iam">étape 6 de M0</a>. Pour chaque flèche de ton schéma, demande-toi <b>qui agit</b> :</p>
+  <div class="table-wrap"><table>
+    <tr><th>Flèche</th><th>Qui agit ?</th><th>Autorisé par</th><th>Droit</th></tr>
+    <tr><td>API Gateway ─▶ SQS</td><td>API Gateway</td><td>Son rôle <code>api_to_sqs</code></td><td><code>sqs:SendMessage</code></td></tr>
+    <tr><td>S3 ─▶ Lambda</td><td>S3</td><td>Politique sur la fonction</td><td><code>lambda:InvokeFunction</code></td></tr>
+    <tr><td>Lambda ─▶ S3</td><td>La Lambda</td><td>Son rôle d'exécution</td><td><code>s3:GetObject</code></td></tr>
+    <tr><td>Lambda ─▶ SQS</td><td>La Lambda</td><td>Son rôle d'exécution</td><td><code>sqs:SendMessage</code></td></tr>
+    <tr><td>Lambda ─▶ CloudWatch</td><td>La Lambda</td><td>Son rôle d'exécution</td><td><code>logs:CreateLogStream</code>, <code>logs:PutLogEvents</code></td></tr>
+  </table></div>
+  <div class="note"><b>La règle à retenir.</b> Si la source <b>pousse</b> vers Lambda (API Gateway, S3, SNS, EventBridge), c'est une politique sur la fonction. Si Lambda <b>va chercher</b> (SQS, Kinesis, DynamoDB Streams), c'est son rôle d'exécution.</div>
+  <h3>Le moindre privilège, ressource par ressource</h3>
+  <ul>
+    <li><code>s3:GetObject</code> ne porte que sur <code>${aws_s3_bucket.imports.arn}/*</code>, soit les fichiers de ce bucket.</li>
+    <li><code>sqs:SendMessage</code> ne porte que sur ta file : ni lecture, ni suppression, ni autre file.</li>
+    <li>Chaque composant a son propre rôle. Si l'un est compromis, les autres ne sont pas touchés.</li>
+  </ul>
+</section>
+
+<section id="m1-verif">
+  <div class="eyebrow">M1 · Étape 8</div>
+  <h2>Déployer et vérifier</h2>
+  <p>Terraform a créé les ressources en trois temps, sans jamais toucher à l'existant : le plan affichait toujours <code>0 to destroy</code>.</p>
+  <div class="table-wrap"><table>
+    <tr><th>Partie</th><th>Plan</th><th>Preuve obtenue</th></tr>
+    <tr><td>Files</td><td><code>6 to add</code>, avec les 4 ressources de <code>hello</code></td><td>Message en DLQ après 3 réceptions</td></tr>
+    <tr><td>API</td><td><code>6 to add</code></td><td><code>GET</code> en 404, <code>POST</code> déposé dans la file</td></tr>
+    <tr><td>Import</td><td><code>8 to add</code></td><td><code>sent: 3</code>, 3 messages dans la file</td></tr>
+  </table></div>
+
+  <h3>Lire tes vrais résultats</h3>
+  <p>Ta ligne <code>REPORT</code> de l'import disait :</p>
+  <pre><code>Duration: 596.88 ms   Billed Duration: 993 ms   Memory Size: 128 MB
+Max Memory Used: 95 MB   Init Duration: 395.21 ms</code></pre>
+  <div class="table-wrap"><table>
+    <tr><th>Champ</th><th>Ce que ça t'apprend</th></tr>
+    <tr><td><code>Init Duration</code></td><td>Le <b>démarrage à froid</b> : 395 ms pour lancer Python et charger boto3. Il n'apparaît que sur un nouvel environnement.</td></tr>
+    <tr><td><code>Duration</code></td><td>Le temps d'exécution de ton handler.</td></tr>
+    <tr><td><code>Billed Duration</code></td><td>Le temps facturé : ici, la somme des deux, arrondie.</td></tr>
+    <tr><td><code>Max Memory Used</code></td><td>95 Mo sur 128 : à surveiller sur un gros CSV, car il est lu entièrement en mémoire.</td></tr>
+  </table></div>
+
+  <h3>Le message « manquant »</h3>
+  <p>Ta lecture n'a renvoyé que l'activité 101, alors que 3 lignes étaient envoyées. Rien n'était perdu, comme l'ont montré les compteurs :</p>
+  <pre><code>aws sqs get-queue-attributes --queue-url "$QUEUE" \
+  --attribute-names ApproximateNumberOfMessages ApproximateNumberOfMessagesNotVisible</code></pre>
+  <div class="table-wrap"><table>
+    <tr><th>Compteur</th><th>Valeur</th><th>Signification</th></tr>
+    <tr><td><code>ApproximateNumberOfMessages</code></td><td>2</td><td>Les messages visibles</td></tr>
+    <tr><td><code>ApproximateNumberOfMessagesNotVisible</code></td><td>1</td><td>La 101, que tu venais de lire, cachée 60 s</td></tr>
+  </table></div>
+  <p>Une lecture sur une file standard peut renvoyer moins de messages que demandé, et dans n'importe quel ordre. Ces compteurs restent approximatifs : ne t'en sers pas pour une logique précise.</p>
+
+  <h3>Nettoyer</h3>
+  <p>Après <code>terraform destroy</code>, le contrôle a confirmé qu'il ne restait ni API, ni file, ni Lambda, ni bucket, ni groupe de logs, ni rôle du projet en région Paris.</p>
+</section>
+
+<section id="m1-couts">
+  <div class="eyebrow">M1 · Étape 9</div>
+  <h2>Les coûts de M1</h2>
+  <div class="table-wrap"><table>
+    <tr><th>Service</th><th>Tarification</th><th>Chez toi</th></tr>
+    <tr><td><b>SQS</b></td><td>Offre gratuite de 1 million de requêtes par mois</td><td>Quelques requêtes de test</td></tr>
+    <tr><td><b>API Gateway</b></td><td>HTTP API : environ 1 $ par million, avec 1 million gratuit par mois pendant les 12 premiers mois du compte</td><td>Une fraction de centime au pire</td></tr>
+    <tr><td><b>S3</b></td><td>Quelques centimes par Go stocké</td><td>Un fichier de 191 octets</td></tr>
+    <tr><td><b>Lambda</b></td><td>Offre gratuite de 1 million de requêtes par mois</td><td>1 invocation</td></tr>
+  </table></div>
+  <p>Toutes ces ressources coûtent à l'usage : rien ne se facture à l'heure. Au M1, le risque de facture vient surtout de ton API publique, d'où la limite de débit et le <code>destroy</code> en fin de séance.</p>
+  <div class="trap"><b>Ce qui change au M2.</b> Un event source mapping interroge la file en continu, même vide. Ces requêtes comptent dans ton quota SQS : le <code>destroy</code> devient d'autant plus important.</div>
+</section>
+
+<section id="m1-erreurs">
+  <div class="eyebrow">M1 · Étape 10</div>
+  <h2>Tes erreurs utiles</h2>
+  <div class="table-wrap"><table>
+    <tr><th>Symptôme</th><th>Cause</th><th>Leçon</th></tr>
+    <tr><td><code>Error: No configuration files</code></td><td><code>terraform plan</code> lancé à la racine, alors que le code est dans <code>infra/</code></td><td>Terraform ne lit que le dossier courant. Regarde ton invite.</td></tr>
+    <tr><td><code>Invalid block definition</code> dans <code>imports.tf</code></td><td>Du Python collé dans le fichier Terraform, ligne 43</td><td>Vérifie l'onglet actif avant de coller. Le message donne le fichier et la ligne.</td></tr>
+    <tr><td><code>PurgeQueueInProgress</code></td><td>Deux purges en moins de 60 secondes</td><td>Une purge par minute. Ce n'est pas un problème : la première était en cours.</td></tr>
+    <tr><td>Un seul message lu sur 3</td><td>Une lecture peut renvoyer moins que demandé</td><td>Vérifie avec les compteurs avant de conclure à une perte.</td></tr>
+    <tr><td>« 1 essai puis 2 retry »</td><td>Confusion entre les réceptions SQS et les tentatives de Lambda</td><td>Ce sont deux mécanismes différents.</td></tr>
+    <tr><td>Un modèle sur une HTTP API</td><td>Fonction réservée à la REST API</td><td>Le raisonnement était juste, c'est l'outil qui ne le permet pas.</td></tr>
+  </table></div>
+</section>
+
+<section id="m1-revision">
+  <div class="eyebrow">M1 · Étape 11</div>
+  <h2>Se tester</h2>
+  <p>Réponds d'abord avec tes mots, puis ouvre la réponse.</p>
+  <details>
+    <summary>1. Pourquoi mettre une file entre l'API et le traitement ?</summary>
+    <div class="answer"><p>Pour les découpler. L'API répond vite sans attendre le traitement. En cas de panne ou de pic, les messages attendent dans la file au lieu d'être perdus, et le consommateur les traite à son rythme.</p></div>
+  </details>
+  <details>
+    <summary>2. Un message lu et jamais supprimé : que se passe-t-il ?</summary>
+    <div class="answer"><p>Il réapparaît après le délai de visibilité. SQS compte chaque réception : au-delà de <code>maxReceiveCount</code>, il le déplace vers la DLQ. Seule une suppression explicite indique que le traitement a réussi.</p></div>
+  </details>
+  <details>
+    <summary>3. File standard ou FIFO : comment choisis-tu ?</summary>
+    <div class="answer"><p>Standard par défaut : débit élevé, mais livraison au moins une fois et ordre non garanti, donc traitement idempotent. FIFO si l'ordre est une vraie exigence métier, en acceptant un débit plus limité.</p></div>
+  </details>
+  <details>
+    <summary>4. Comment valider le corps d'une requête sur une HTTP API ?</summary>
+    <div class="answer"><p>L'API elle-même ne le permet pas. Il faut passer en REST API pour ses modèles, ou mettre une Lambda devant la file pour renvoyer une 400, ou valider après la file. Dans ce dernier cas, le client reçoit un succès avant la validation, et les messages invalides finissent en DLQ.</p></div>
+  </details>
+  <details>
+    <summary>5. S3 doit invoquer ta Lambda, qui lit ensuite S3. Quels droits faut-il ?</summary>
+    <div class="answer"><p>Deux, un par sens. Une politique sur la fonction, pour que S3 puisse l'invoquer (<code>aws_lambda_permission</code>). Et <code>s3:GetObject</code> dans le rôle d'exécution, pour que la Lambda lise le fichier.</p></div>
+  </details>
+  <details>
+    <summary>6. La Lambda d'import plante au milieu d'un gros CSV : que se passe-t-il ?</summary>
+    <div class="answer"><p>S3 invoque en asynchrone, donc Lambda réessaie 2 fois, depuis le début du fichier. Les premières lignes sont en plusieurs exemplaires dans la file, et celles après le plantage ne sont jamais envoyées. L'idempotence absorbe les doublons : il suffit ensuite de corriger le bug et de redéposer le fichier.</p></div>
+  </details>
+  <details>
+    <summary>7. Pourquoi ton message n'est-il pas perdu si la lecture en renvoie moins que prévu ?</summary>
+    <div class="answer"><p>Une lecture sur une file standard interroge une partie des serveurs et peut renvoyer moins de messages que demandé. Le long polling réduit ce phénomène. Les messages restants sont visibles aux lectures suivantes.</p></div>
+  </details>
+</section>
+
+<div class="part" id="part-m2"><div class="part-kicker">Jalon M2 · Terminé</div><div class="part-title">Le traitement</div><p>Lire la file, valider chaque message et l'enregistrer dans DynamoDB, sans jamais créer de doublon.</p></div>
+
 <section id="idempotence">
-  <div class="eyebrow">Étape 11 · Concept pour M2 et M3</div>
+  <div class="eyebrow">M2 · Étape 1 · Le concept clé</div>
   <h2>L'idempotence</h2>
   <p>Une opération est <b>idempotente</b> si la faire plusieurs fois donne le même résultat que la faire une seule fois. Appuyer plusieurs fois sur le bouton d'un ascenseur est idempotent : il ne vient qu'une fois. Payer deux fois la même facture ne l'est pas.</p>
 
@@ -404,49 +927,9 @@ except ClientError as e:
   <div class="note"><b>À dire en entretien.</b> « Comme SQS livre au moins une fois et que Lambda peut réessayer, un même message peut être traité plusieurs fois. Je rends donc le traitement idempotent : je dérive la clé de l'événement et j'utilise une écriture conditionnelle dans DynamoDB, pour qu'un doublon soit sans effet. »</div>
 </section>
 
-<section id="m1">
-  <div class="eyebrow">Étape 12 · Jalon M1</div>
-  <h2>L'ingestion : faire entrer les données</h2>
-  <p>Ce jalon construit deux entrées qui mènent à la même file. Rien n'est encore traité : c'est le rôle du M2.</p>
-  <pre><code>POST /activities ─▶ API Gateway ─────────┐
-                                         ├─▶ SQS ─▶ DLQ si échecs répétés
-activities.csv ─▶ S3 ─▶ Lambda import ───┘</code></pre>
-
-  <h3>SQS : découpler</h3>
-  <p>Une file sépare celui qui produit de celui qui traite. Si le traitement tombe en panne, les messages attendent au lieu d'être perdus.</p>
-  <div class="table-wrap"><table>
-    <tr><th>Notion</th><th>Ce qu'elle veut dire</th><th>Chez toi</th></tr>
-    <tr><td><b>Délai de visibilité</b></td><td>Un message lu est caché, pas supprimé. Sans suppression à temps, il réapparaît.</td><td>60 s, au moins 6 fois le timeout de la future Lambda</td></tr>
-    <tr><td><b><code>maxReceiveCount</code></b></td><td>Le nombre de réceptions autorisées avant le passage en DLQ.</td><td>3</td></tr>
-    <tr><td><b>DLQ</b></td><td>La file où sont isolés les messages à problème, pour analyse.</td><td>Conservation de 14 jours</td></tr>
-  </table></div>
-  <p>Ton test l'a prouvé : lectures 1 à 3 réussies, lecture 4 vide, message présent dans la DLQ. Seule une suppression explicite dit à SQS qu'un message est bien traité.</p>
-
-  <h3>API Gateway : la porte d'entrée</h3>
-  <p>Ton API écrit directement dans SQS, sans Lambda intermédiaire : moins de code, et une réponse rapide au client. Elle a besoin de son propre rôle, limité à <code>sqs:SendMessage</code>, car c'est elle qui agit sur la file.</p>
-  <div class="table-wrap"><table>
-    <tr><th>Élément</th><th>Rôle</th></tr>
-    <tr><td><b>Route</b></td><td><code>POST /activities</code>. Un <code>GET</code> renvoie 404, car cette route n'existe pas.</td></tr>
-    <tr><td><b>Intégration</b></td><td><code>SQS-SendMessage</code> : envoie le corps de la requête dans la file.</td></tr>
-    <tr><td><b>Stage</b></td><td>La publication et son URL, avec la limite de débit.</td></tr>
-  </table></div>
-  <div class="note"><b>Ta décision d'architecture.</b> Une HTTP API ne propose ni modèles ni validation : un corps non JSON est accepté. Tu as choisi de valider dans la Lambda du M2 : les messages invalides finiront en DLQ. L'alternative serait une REST API, plus chère, ou une Lambda devant la file, pour renvoyer une vraie 400. Le compromis : le client reçoit un succès avant la validation.</div>
-  <div class="trap"><b>Sécurité.</b> L'API reste publique et sans authentification jusqu'au M4. La limite de débit réduit le risque sans le supprimer : détruis-la en fin de séance.</div>
-
-  <h3>L'import S3 : un événement sans serveur</h3>
-  <p>Déposer un fichier suffit à tout déclencher. Tu retrouves les deux types de droits de l'étape 6 :</p>
-  <div class="table-wrap"><table>
-    <tr><th>Qui agit ?</th><th>Droit</th><th>Dans ton code</th></tr>
-    <tr><td>S3 invoque la Lambda</td><td>Politique basée sur les ressources</td><td><code>aws_lambda_permission</code></td></tr>
-    <tr><td>La Lambda lit S3 et écrit dans SQS</td><td>Rôle d'exécution</td><td><code>s3:GetObject</code> et <code>sqs:SendMessage</code></td></tr>
-  </table></div>
-  <div class="trap"><b>Le scénario à connaître.</b> S3 invoque en asynchrone. Si le code plante à la ligne 50 d'un CSV de 100 lignes, Lambda réessaie 2 fois, depuis le début du fichier. Résultat : les lignes 1 à 50 sont en triple dans la file, et les lignes 51 à 100 ne sont jamais envoyées. L'<a href="#idempotence">idempotence</a> règle les doublons : il suffira alors de corriger le bug et de redéposer le fichier.</div>
-  <div class="note"><b>Encore à faire.</b> L'import a été testé avec un CSV d'exemple, pas avec ton vrai export Strava, dont les colonnes restent à vérifier.</div>
-</section>
-
 <section id="m2">
-  <div class="eyebrow">Étape 13 · Préparation du jalon M2</div>
-  <h2>Préparer le traitement</h2>
+  <div class="eyebrow">M2 · Étape 2 · Préparation</div>
+  <h2>Préparer le jalon M2</h2>
   <p>Au M1, les messages entrent dans la file et n'en sortent jamais. Le M2 construit le consommateur : une Lambda lit la file, valide chaque message et l'enregistre dans DynamoDB.</p>
   <pre><code>SQS ─▶ Event source mapping ─▶ Lambda process ─▶ DynamoDB
  │                                  │
@@ -518,100 +1001,135 @@ activities.csv ─▶ S3 ─▶ Lambda import ───┘</code></pre>
   </details>
 </section>
 
-<section id="revision">
-  <div class="eyebrow">Étape 14</div>
+<section id="m2-structure">
+  <div class="eyebrow">M2 · Étape 3</div>
+  <h2>Ranger le repo</h2>
+  <p>Avant d'ajouter une deuxième Lambda, on a rangé le repo. La Lambda <code>hello</code> du M0 a été retirée : elle avait rempli son rôle.</p>
+<pre><code>training-events/
+├── README.md
+├── docs/                         ton carnet
+├── samples/                      données de test (CSV, JSON)
+├── src/
+│   ├── import_csv/handler.py
+│   └── process_activity/handler.py
+└── infra/
+    ├── versions.tf, providers.tf, outputs.tf
+    ├── ingestion_queue.tf        ex sqs.tf
+    ├── ingestion_api.tf          ex api.tf
+    ├── ingestion_csv.tf          ex imports.tf
+    ├── processing_table.tf
+    ├── processing_lambda.tf
+    └── modules/lambda_function/  rôle, logs, droits, zip, fonction</code></pre>
+  <h3>Les deux règles</h3>
+  <ul>
+    <li><b>Un fichier par étape du pipeline.</b> <code>ingestion_*</code> fait entrer les données, <code>processing_*</code> les traite, <code>events_*</code> viendra au M3. Lister le dossier montre le chemin des données.</li>
+    <li><b>Un module pour ce qui se répète.</b> Chaque Lambda demandait une cinquantaine de lignes identiques. Le module <code>lambda_function</code> les regroupe : l'appelant ne donne que le nom, le code, le timeout, les variables et ses droits propres.</li>
+  </ul>
+  <div class="note"><b>Pourquoi pas plus de sous-dossiers ?</b> Terraform ne lit que les fichiers <code>.tf</code> du dossier où tu le lances. Un sous-dossier n'est lu que s'il est appelé comme module. La convention : une racine à plat, bien nommée, et des modules pour la répétition.</div>
+  <div class="note"><b>Un module est une boîte fermée.</b> De l'extérieur, on ne voit que ses <code>output</code>. On écrit <code>type.nom.attribut</code> pour une ressource, et <code>module.nom.output</code> pour un module.</div>
+</section>
+
+<section id="m2-code">
+  <div class="eyebrow">M2 · Étape 4</div>
+  <h2>Ce que tu as construit</h2>
+  <div class="table-wrap"><table>
+    <tr><th>Pièce</th><th>Choix</th><th>Pourquoi</th></tr>
+    <tr><td>Table DynamoDB</td><td><code>PAY_PER_REQUEST</code>, clé <code>id</code> de type <code>S</code></td><td>0 € sans trafic. L'id vient de l'événement, ce qui rend l'écriture idempotente.</td></tr>
+    <tr><td>Écriture</td><td><code>attribute_not_exists(id)</code></td><td>Le doublon lève <code>ConditionalCheckFailedException</code>, que l'on ignore.</td></tr>
+    <tr><td>Erreurs</td><td>On n'attrape que le doublon, tout le reste fait <code>raise</code></td><td>Une vraie panne doit être réessayée puis finir en DLQ, pas disparaître.</td></tr>
+    <tr><td>Réponse</td><td><code>{"batchItemFailures": [{"itemIdentifier": messageId}]}</code></td><td>Seuls les messages en échec restent dans la file.</td></tr>
+    <tr><td>Timeout</td><td>10 s</td><td>Visibilité de la file 60 s, soit le rapport de 6 conseillé.</td></tr>
+    <tr><td>Rôle</td><td><code>ReceiveMessage</code>, <code>DeleteMessage</code>, <code>GetQueueAttributes</code>, <code>PutItem</code></td><td>Le moindre privilège, sur la file et la table uniquement.</td></tr>
+  </table></div>
+  <h3>Qui supprime les messages ?</h3>
+  <p>Pas ton code : il n'appelle jamais <code>delete_message</code>. C'est le <b>service Lambda</b>, à travers l'event source mapping, avec le rôle d'exécution de ta fonction :</p>
+  <ol>
+    <li>Il interroge la file (<code>ReceiveMessage</code>) et lit ses réglages (<code>GetQueueAttributes</code>).</li>
+    <li>Il appelle ta fonction avec un lot d'au plus 10 messages.</li>
+    <li>Il lit <code>batchItemFailures</code> et supprime (<code>DeleteMessage</code>) tous les autres messages.</li>
+  </ol>
+  <div class="trap"><b>Piège d'examen.</b> « La Lambda branchée sur SQS ne se déclenche jamais, rien dans les logs » : il manque souvent l'un de ces trois droits SQS sur le rôle d'exécution.</div>
+  <h3>Le réflexe : tester en local d'abord</h3>
+  <p>Avant de déployer, le handler a été appelé en local avec une table simulée et quatre messages (valide, doublon, pas du JSON, champ manquant). Le test a trouvé une faute de frappe en une seconde, sans rien déployer.</p>
+</section>
+
+<section id="m2-tests">
+  <div class="eyebrow">M2 · Étape 5</div>
+  <h2>Les tests</h2>
+  <div class="table-wrap"><table>
+    <tr><th>Test</th><th>Ce qu'on a vu</th><th>Résultat</th></tr>
+    <tr><td>Valide</td><td><code>{"saved": "2001"}</code>, une ligne en table, file à 0</td><td>✅</td></tr>
+    <tr><td>Doublon</td><td><code>{"duplicate": "2001"}</code>, toujours une ligne, DLQ à 0</td><td>✅</td></tr>
+    <tr><td>Invalide</td><td>3 lignes <code>error</code> espacées de 60 s, puis 1 message en DLQ</td><td>✅</td></tr>
+    <tr><td>CSV deux fois</td><td>3 <code>saved</code> puis 3 <code>duplicate</code>, toujours 3 lignes</td><td>✅</td></tr>
+  </table></div>
+  <h3>Le test le plus instructif : le message invalide</h3>
+<pre><code>14:16:03  error   ← 1re réception
+14:17:02  error   ← 2e, 60 s plus tard (délai de visibilité)
+14:18:02  error   ← 3e
+          → SQS le déplace en DLQ : il a été reçu 3 fois (maxReceiveCount)</code></pre>
+  <p>Ni l'API ni ta Lambda n'envoient en DLQ. C'est <b>SQS</b> qui compte les réceptions. Chaque échec laisse le message dans la file, il réapparaît après le délai de visibilité, et au-delà de <code>maxReceiveCount</code> SQS le déplace.</p>
+  <h3>Les commandes</h3>
+<pre><code>cd ~/projets/training-events/infra
+API=$(terraform output -raw api_url)
+curl -s -X POST "${API}activities" -H 'Content-Type: application/json' -d @../samples/activity.json
+aws logs tail /aws/lambda/training-events-process-activity --since 5m
+aws dynamodb get-item --table-name training-events-activities --key '{"id": {"S": "2001"}}'
+aws sqs get-queue-attributes --queue-url "$(terraform output -raw activities_queue_url)" \
+  --attribute-names ApproximateNumberOfMessages ApproximateNumberOfMessagesNotVisible</code></pre>
+</section>
+
+<section id="m2-erreurs">
+  <div class="eyebrow">M2 · Étape 6</div>
+  <h2>Tes erreurs utiles</h2>
+  <div class="table-wrap"><table>
+    <tr><th>Erreur</th><th>Conséquence</th><th>Leçon</th></tr>
+    <tr><td><code>attribute_not_exists(pk)</code></td><td>Condition toujours vraie : chaque doublon écrase la ligne, sans erreur</td><td>En copiant un exemple, vérifie chaque nom propre.</td></tr>
+    <tr><td>Handler créé dans <code>src/import_csv/</code></td><td>Code embarqué dans le zip de l'import, Lambda de traitement vide</td><td>Terraform zippe tout le dossier : un dossier par fonction.</td></tr>
+    <tr><td><code>record["id"]</code>, puis <code>record["mesageId"]</code></td><td><code>KeyError</code> dans le <code>except</code> : tout le lot est rejoué</td><td>Le code d'erreur ne tourne que quand ça va mal. Teste-le.</td></tr>
+    <tr><td><code>{"Records": failures}</code></td><td>Clé inconnue : lot considéré comme réussi, messages perdus</td><td>Le nom exact est <code>batchItemFailures</code>.</td></tr>
+    <tr><td><code>"sqs:DeleteMessage "</code></td><td>Un espace : droit refusé ou sans effet</td><td>Une action IAM est une chaîne exacte.</td></tr>
+    <tr><td><code>timeout = 180</code></td><td>Plus long que la visibilité de 60 s : doublons, et AWS refuse le branchement</td><td>Visibilité ≥ 6 × timeout.</td></tr>
+    <tr><td><code>activities.training-events-activities</code></td><td>Lu comme une soustraction</td><td>On écrit le nom de l'attribut (<code>.name</code>), pas sa valeur.</td></tr>
+    <tr><td><code>module.x.aws_lambda_function.this…</code></td><td>Interdit : on ne voit pas l'intérieur d'un module</td><td>On passe par ses outputs.</td></tr>
+  </table></div>
+</section>
+
+<section id="m2-revision">
+  <div class="eyebrow">M2 · Étape 7</div>
   <h2>Se tester</h2>
-  <p>Réponds d'abord avec tes mots, à voix haute si possible, puis ouvre la réponse. Certaines réponses ne sont volontairement pas dans le carnet : tu peux aussi me les proposer pour qu'on les corrige ensemble.</p>
+  <p>Réponds d'abord avec tes mots, puis ouvre la réponse.</p>
   <details>
-    <summary>1. Rôle d'exécution ou politique basée sur les ressources ?</summary>
-    <div class="answer">
-      <p>Pense au <b>sens du flux</b>. Le rôle d'exécution contrôle ce qui <b>sort</b> de la Lambda, et la politique basée sur les ressources contrôle ce qui <b>entre</b>.</p>
-      <div class="table-wrap"><table>
-        <tr><th></th><th>Rôle d'exécution</th><th>Politique basée sur les ressources</th></tr>
-        <tr><td><b>Question</b></td><td>Que peut faire la Lambda ?</td><td>Qui peut invoquer la Lambda ?</td></tr>
-        <tr><td><b>Attachée à</b></td><td>Un rôle IAM, utilisé par la fonction</td><td>La fonction elle-même</td></tr>
-        <tr><td><b>Terraform</b></td><td><code>aws_iam_role</code> + <code>aws_iam_role_policy</code></td><td><code>aws_lambda_permission</code></td></tr>
-        <tr><td><b>Exemple</b></td><td>Écrire dans DynamoDB ou dans les logs</td><td>Autoriser API Gateway à appeler la fonction</td></tr>
-      </table></div>
-      <h3>API Gateway : politique basée sur les ressources</h3>
-      <p>API Gateway vient appeler ta fonction. C'est donc à la fonction de l'y autoriser :</p>
-      <pre><code>resource "aws_lambda_permission" "api" {
-  statement_id  = "AllowApiGateway"
-  action        = "lambda:InvokeFunction"
-  function_name = aws_lambda_function.hello.function_name
-  principal     = "apigateway.amazonaws.com"
-  source_arn    = "${aws_apigatewayv2_api.http.execution_arn}/*/*"
-}</code></pre>
-      <p><code>source_arn</code> limite l'autorisation à ton API. Sans lui, n'importe quelle API Gateway pourrait se présenter comme appelant autorisé.</p>
-      <h3>SQS : rôle d'exécution</h3>
-      <p>Avec SQS, le service Lambda va lui-même chercher les messages dans la file : c'est le <b>polling</b>, géré par un <i>event source mapping</i>. Il utilise pour cela le rôle d'exécution, qui doit autoriser <code>sqs:ReceiveMessage</code>, <code>sqs:DeleteMessage</code> et <code>sqs:GetQueueAttributes</code> sur cette file.</p>
-      <div class="trap"><b>Le piège d'examen.</b> On a tendance à dire « SQS déclenche la Lambda », et à chercher une politique sur la fonction. Retiens plutôt la règle : si la source <b>pousse</b> vers Lambda (API Gateway, SNS, S3, EventBridge), c'est une politique basée sur les ressources. Si Lambda <b>va chercher</b> (SQS, Kinesis, DynamoDB Streams), c'est le rôle d'exécution.</div>
-    </div>
+    <summary>1. Pourquoi le choix de la clé de partition est-il si important dans DynamoDB ?</summary>
+    <div class="answer"><p>Elle détermine comment DynamoDB répartit les données et la charge entre ses partitions, et c'est la seule façon de lire efficacement. Une clé avec peu de valeurs crée des hot partitions, et une clé mal choisie oblige à faire des scans. On la choisit en fonction des requêtes.</p></div>
   </details>
   <details>
-    <summary>2. Pourquoi créer le groupe de logs dans Terraform ?</summary>
-    <div class="answer">
-      <p>Si le rôle en a le droit, Lambda crée le groupe seule à la première écriture de logs. Ça fonctionne, mais tu y perds sur quatre points :</p>
-      <div class="table-wrap"><table>
-        <tr><th>Sujet</th><th>Laissé à Lambda</th><th>Créé dans Terraform</th></tr>
-        <tr><td><b>Coût</b></td><td>Rétention « n'expire jamais » : les logs s'accumulent et leur stockage se paie</td><td><code>retention_in_days = 7</code>, décidé dans le code</td></tr>
-        <tr><td><b>Nettoyage</b></td><td>Le groupe survit au <code>destroy</code>, puisque Terraform ne le connaît pas</td><td>Détruit avec le reste</td></tr>
-        <tr><td><b>Droits</b></td><td>Le rôle doit avoir <code>logs:CreateLogGroup</code></td><td>Le rôle se limite à l'écriture sur ce groupe</td></tr>
-        <tr><td><b>Conflit</b></td><td>Si le groupe existe déjà, un <code>apply</code> qui veut le créer échoue avec <code>ResourceAlreadyExistsException</code></td><td>Un seul propriétaire, donc pas de conflit</td></tr>
-      </table></div>
-      <p>Ton compte de gestion a justement 2 groupes de logs orphelins en <code>eu-west-1</code>. On ne sait pas d'où ils viennent, mais c'est le genre de reste que cette pratique évite pour tes propres déploiements.</p>
-      <div class="trap"><b>La conséquence à connaître.</b> Ton rôle n'a pas <code>logs:CreateLogGroup</code>. Si le groupe disparaissait, la fonction continuerait de répondre, mais ses logs seraient perdus, sans erreur visible à l'invocation. Quand une Lambda ne logue rien, vérifie d'abord le groupe et le rôle.</div>
-    </div>
+    <summary>2. Pourquoi faire <code>raise</code> pour toutes les erreurs sauf le doublon ?</summary>
+    <div class="answer"><p>Le doublon est attendu : le travail est déjà fait. Les autres erreurs (droit manquant, throttling, réseau) signifient que l'activité n'est pas enregistrée. Elles doivent remonter pour que le message soit réessayé, puis envoyé en DLQ.</p></div>
   </details>
   <details>
-    <summary>3. Une exception en invocation synchrone, puis asynchrone ?</summary>
-    <div class="answer">
-      <p>La vraie question est : <b>qui reste responsable de l'échec ?</b> Selon le mode d'invocation, ce n'est pas le même acteur.</p>
-      <div class="table-wrap"><table>
-        <tr><th></th><th>Synchrone</th><th>Asynchrone</th><th>Polling SQS</th></tr>
-        <tr><td><b>Exemples</b></td><td><code>aws lambda invoke</code>, API Gateway</td><td>S3, SNS, EventBridge, <code>--invocation-type Event</code></td><td>Event source mapping</td></tr>
-        <tr><td><b>L'appelant reçoit</b></td><td>Le résultat ou l'erreur</td><td><code>202</code>, sans attendre le résultat</td><td>Pas d'appelant : Lambda lit la file</td></tr>
-        <tr><td><b>Nouvelles tentatives</b></td><td>Aucune de la part de Lambda : l'appelant décide</td><td>2 par défaut, soit 3 essais au total</td><td>Le message réapparaît après le délai de visibilité</td></tr>
-        <tr><td><b>Échec définitif</b></td><td>À l'appelant de le gérer</td><td>DLQ ou destination en échec si configurée, sinon événement perdu</td><td>DLQ de la file après <code>maxReceiveCount</code> tentatives</td></tr>
-      </table></div>
-      <h3>En synchrone</h3>
-      <p>Lambda ne réessaie pas, car l'appelant attend sa réponse. Une API Gateway renverra une erreur 5xx à son client.</p>
-      <div class="trap"><b>Le piège.</b> <code>aws lambda invoke</code> affiche <code>"StatusCode": 200</code> même si ton code plante. Ce code signifie seulement que l'appel a été accepté et exécuté. L'échec se lit dans le champ <code>"FunctionError": "Unhandled"</code>, et le détail se trouve dans le fichier de sortie (<code>errorMessage</code>, <code>errorType</code>, <code>stackTrace</code>).</div>
-      <h3>En asynchrone</h3>
-      <p>Lambda place l'événement dans une file interne et répond <code>202</code>. L'appelant ne saura donc jamais que ton code a échoué. Par défaut, Lambda réessaie après environ 1 minute, puis environ 2 minutes. <code>MaximumRetryAttempts</code> (0 à 2) et <code>MaximumEventAgeInSeconds</code> (6 h au plus) ajustent ce comportement.</p>
-      <p>Pour ne rien perdre, configure une <b>destination en échec</b> ou une <b>DLQ</b>. Préfère en général la destination : elle transmet aussi le contexte de l'erreur et accepte plus de cibles, alors qu'une DLQ se limite à SQS ou SNS.</p>
-      <h3>Avec SQS, ton futur M2</h3>
-      <p>Lambda lit les messages par lots. Si le handler plante, <b>tout le lot</b> redevient visible dans la file, y compris les messages déjà traités, sauf si tu actives <code>ReportBatchItemFailures</code>. Après <code>maxReceiveCount</code> réceptions, la file envoie le message vers sa DLQ. Cette DLQ se configure sur la file, et non sur la fonction.</p>
-      <div class="note"><b>La conséquence pour ton projet.</b> Dès qu'il y a des nouvelles tentatives, un même événement peut être traité plusieurs fois. C'est pourquoi le M2 prévoit une <b>écriture idempotente</b> dans DynamoDB : traiter deux fois une activité doit donner le même résultat qu'une seule. Le détail est à l'<a href="#idempotence">étape 11</a>.</div>
-    </div>
+    <summary>3. Avec <code>ReportBatchItemFailures</code>, que se passe-t-il si la fonction renvoie une réponse vide ?</summary>
+    <div class="answer"><p>Le lot entier est considéré comme réussi, et tous les messages sont supprimés. C'est aussi le cas si la clé <code>batchItemFailures</code> est absente ou mal écrite.</p></div>
   </details>
   <details>
-    <summary>Bonus. Que permet <code>default_tags</code>, et que se passe-t-il si une ressource redéfinit la même clé ?</summary>
-    <div class="answer">
-      <p>Ces tags s'appliquent à toutes les ressources taguables gérées par ce provider, sans les répéter. Si une ressource définit la même clé, sa valeur l'emporte sur la valeur par défaut :</p>
-      <pre><code># Dans le provider : Project = "training-events", ManagedBy = "terraform"
-
-resource "aws_cloudwatch_log_group" "hello" {
-  name = "/aws/lambda/training-events-hello"
-  tags = { Project = "demo" }
-}
-
-# Tags obtenus : Project = "demo", ManagedBy = "terraform"</code></pre>
-      <p>L'attribut <code>tags_all</code> d'une ressource montre le résultat final de cette fusion.</p>
-      <div class="trap"><b>La limite.</b> Seules les ressources gérées par Terraform reçoivent ces tags. Un groupe de logs créé automatiquement par Lambda n'en aura pas : c'est une raison de plus de le déclarer dans Terraform.</div>
-    </div>
+    <summary>4. Pourquoi la Lambda a-t-elle besoin de <code>sqs:DeleteMessage</code> alors que ton code ne supprime rien ?</summary>
+    <div class="answer"><p>C'est le service Lambda qui interroge la file et supprime les messages réussis, avec le rôle d'exécution de la fonction. Sans ce droit, les messages ne sont jamais supprimés : ils réapparaissent, puis partent en DLQ.</p></div>
+  </details>
+  <details>
+    <summary>5. Un message invalide : combien de fois ta Lambda le voit-elle avant la DLQ ?</summary>
+    <div class="answer"><p>Autant de fois que <code>maxReceiveCount</code>, ici 3, à 60 s d'intervalle : le délai de visibilité. SQS compte les réceptions et déplace le message en DLQ au-delà de cette limite.</p></div>
   </details>
 </section>
 
 <section id="suite">
-  <div class="eyebrow">Étape 15</div>
+  <div class="eyebrow">Et après</div>
   <h2>La suite</h2>
   <ul class="steps">
-    <li><span class="tag now">Maintenant</span><div>M2 : une Lambda lit la file, valide chaque message et écrit dans DynamoDB de façon idempotente. Le plan est à l'<a href="#m2">étape 13</a>.</div></li>
+    <li><span class="tag now">Prochain</span><div>M3 : publier un événement sur EventBridge, seulement quand l'activité est nouvelle, puis le consommer avec Step Functions et SNS.</div></li>
     <li><span class="tag">À faire</span><div>Tester l'import avec ton vrai export Strava.</div></li>
-    <li><span class="tag">En parallèle</span><div>Dans le cours Udemy, suivre IAM/CLI en accéléré, puis les sections Lambda et SQS.</div></li>
+    <li><span class="tag">En parallèle</span><div>Udemy, cours DVA de Stéphane Maarek : sections 1 à 11 en accéléré (quiz à plus de 80 %), puis Lambda, SQS et DynamoDB. Avant M3 : EventBridge, SNS et Step Functions.</div></li>
   </ul>
-  <footer>Dernière mise à jour : 6 novembre 2026. Ce carnet ne contient ni ID de compte, ni email, ni secret.</footer>
+  <footer>Dernière mise à jour : 20 novembre 2026. Ce carnet ne contient ni ID de compte, ni email, ni secret.</footer>
 </section>
 </main>
 </div>

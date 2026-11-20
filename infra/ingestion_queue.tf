@@ -1,3 +1,5 @@
+# La file des activités et sa DLQ, partagées par les deux ingestions
+
 # La file des messages à problème
 resource "aws_sqs_queue" "activities_dlq" {
   name                      = "training-events-activities-dlq"

@@ -1,0 +1,66 @@
+# Ingestion n°2 : un CSV déposé sur S3 → Lambda import_csv → SQS
+
+data "aws_caller_identity" "current" {}
+
+# Le bucket d'import, privé
+resource "aws_s3_bucket" "imports" {
+  bucket_prefix = "training-events-imports-"
+  force_destroy = true # dev uniquement : destroy supprime aussi les fichiers
+}
+
+resource "aws_s3_bucket_public_access_block" "imports" {
+  bucket                  = aws_s3_bucket.imports.id
+  block_public_acls       = true
+  block_public_policy     = true
+  ignore_public_acls      = true
+  restrict_public_buckets = true
+}
+
+# Rôle d'exécution : lire les CSV, envoyer dans la file
+data "aws_iam_policy_document" "import_csv" {
+  statement {
+    actions   = ["s3:GetObject"]
+    resources = ["${aws_s3_bucket.imports.arn}/*"]
+  }
+
+  statement {
+    actions   = ["sqs:SendMessage"]
+    resources = [aws_sqs_queue.activities.arn]
+  }
+}
+
+module "import_csv" {
+  source = "./modules/lambda_function"
+
+  name        = "training-events-import-csv"
+  source_dir  = "${path.module}/../src/import_csv"
+  timeout     = 120
+  policy_json = data.aws_iam_policy_document.import_csv.json
+
+  environment = {
+    QUEUE_URL = aws_sqs_queue.activities.url
+  }
+}
+
+# Politique basée sur les ressources : S3 a le droit d'invoquer la Lambda
+resource "aws_lambda_permission" "allow_s3" {
+  statement_id   = "AllowS3Invoke"
+  action         = "lambda:InvokeFunction"
+  function_name  = module.import_csv.function_name
+  principal      = "s3.amazonaws.com"
+  source_arn     = aws_s3_bucket.imports.arn
+  source_account = data.aws_caller_identity.current.account_id
+}
+
+# Le déclencheur : un nouveau .csv lance la Lambda
+resource "aws_s3_bucket_notification" "imports" {
+  bucket = aws_s3_bucket.imports.id
+
+  lambda_function {
+    lambda_function_arn = module.import_csv.arn
+    events              = ["s3:ObjectCreated:*"]
+    filter_suffix       = ".csv"
+  }
+
+  depends_on = [aws_lambda_permission.allow_s3]
+}

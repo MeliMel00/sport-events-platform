@@ -1,3 +1,5 @@
+# Ingestion n°1 : POST /activities → API Gateway HTTP API → SQS
+
 # Le badge : API Gateway a le droit d'utiliser ce rôle
 data "aws_iam_policy_document" "assume_apigateway" {
   statement {
