@@ -1012,20 +1012,31 @@ except ClientError as e:
 ├── src/
 │   ├── import_csv/handler.py
 │   └── process_activity/handler.py
-└── infra/
-    ├── versions.tf, providers.tf, outputs.tf
-    ├── ingestion_queue.tf        ex sqs.tf
-    ├── ingestion_api.tf          ex api.tf
-    ├── ingestion_csv.tf          ex imports.tf
-    ├── processing_table.tf
-    ├── processing_lambda.tf
-    └── modules/lambda_function/  rôle, logs, droits, zip, fonction</code></pre>
-  <h3>Les deux règles</h3>
+└── infra/                         c'est ici qu'on lance terraform
+    ├── main.tf                   branche les étapes entre elles
+    ├── outputs.tf, providers.tf, versions.tf
+    └── modules/
+        ├── ingestion/            étape 1 : entrer les données
+        │   ├── queue.tf          file SQS + DLQ
+        │   ├── api.tf            POST /activities
+        │   ├── csv_import.tf     S3 → Lambda import_csv
+        │   ├── variables.tf      ce que l'étape reçoit
+        │   └── outputs.tf        ce que l'étape expose
+        ├── processing/           étape 2 : traiter
+        │   ├── table.tf          DynamoDB
+        │   ├── lambda.tf         Lambda process_activity + branchement SQS
+        │   ├── variables.tf
+        │   └── outputs.tf
+        └── lambda_function/      brique commune : rôle, logs, droits, zip, fonction</code></pre>
+  <h3>Les trois règles</h3>
   <ul>
-    <li><b>Un fichier par étape du pipeline.</b> <code>ingestion_*</code> fait entrer les données, <code>processing_*</code> les traite, <code>events_*</code> viendra au M3. Lister le dossier montre le chemin des données.</li>
+    <li><b>Un dossier par étape du pipeline.</b> Pour travailler sur le traitement, tu ouvres <code>modules/processing/</code> et rien d'autre. Au M3, on ajoutera <code>modules/events/</code>.</li>
+    <li><b>La racine ne fait que brancher.</b> <code>main.tf</code> appelle chaque étape et passe la sortie de l'une en entrée de la suivante : <code>queue_arn = module.ingestion.queue_arn</code>. On y lit tout le pipeline en 20 lignes.</li>
     <li><b>Un module pour ce qui se répète.</b> Chaque Lambda demandait une cinquantaine de lignes identiques. Le module <code>lambda_function</code> les regroupe : l'appelant ne donne que le nom, le code, le timeout, les variables et ses droits propres.</li>
   </ul>
-  <div class="note"><b>Pourquoi pas plus de sous-dossiers ?</b> Terraform ne lit que les fichiers <code>.tf</code> du dossier où tu le lances. Un sous-dossier n'est lu que s'il est appelé comme module. La convention : une racine à plat, bien nommée, et des modules pour la répétition.</div>
+  <h3>Le contrat d'une étape</h3>
+  <p>Chaque dossier d'étape a la même forme : des fichiers de ressources, plus <code>variables.tf</code> (ce qu'elle reçoit) et <code>outputs.tf</code> (ce qu'elle expose). Une étape ne voit jamais les ressources d'une autre : <code>processing</code> ne connaît pas la file, seulement l'ARN qu'on lui donne. Pour ajouter une ressource, demande-toi à quelle étape elle appartient, puis si une autre étape a besoin d'elle. Si oui, ajoute un output.</p>
+  <div class="note"><b>Pourquoi des modules ?</b> Terraform ne lit que les fichiers <code>.tf</code> du dossier où tu le lances. Un sous-dossier n'est lu que s'il est appelé comme module, d'où les blocs <code>module</code> de <code>main.tf</code>. Après avoir ajouté ou déplacé un module, relance <code>terraform init</code>.</div>
   <div class="note"><b>Un module est une boîte fermée.</b> De l'extérieur, on ne voit que ses <code>output</code>. On écrit <code>type.nom.attribut</code> pour une ressource, et <code>module.nom.output</code> pour un module.</div>
 </section>
 

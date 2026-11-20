@@ -30,10 +30,10 @@ data "aws_iam_policy_document" "import_csv" {
 }
 
 module "import_csv" {
-  source = "./modules/lambda_function"
+  source = "../lambda_function"
 
   name        = "training-events-import-csv"
-  source_dir  = "${path.module}/../src/import_csv"
+  source_dir  = "${var.src_dir}/import_csv"
   timeout     = 120
   policy_json = data.aws_iam_policy_document.import_csv.json
 

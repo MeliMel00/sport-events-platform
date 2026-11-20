@@ -8,7 +8,7 @@ data "aws_iam_policy_document" "process_activity" {
       "sqs:DeleteMessage",
       "sqs:GetQueueAttributes",
     ]
-    resources = [aws_sqs_queue.activities.arn]
+    resources = [var.queue_arn]
   }
 
   statement {
@@ -18,10 +18,10 @@ data "aws_iam_policy_document" "process_activity" {
 }
 
 module "process_activity" {
-  source = "./modules/lambda_function"
+  source = "../lambda_function"
 
   name        = "training-events-process-activity"
-  source_dir  = "${path.module}/../src/process_activity"
+  source_dir  = "${var.src_dir}/process_activity"
   timeout     = 10
   policy_json = data.aws_iam_policy_document.process_activity.json
 
@@ -32,7 +32,7 @@ module "process_activity" {
 
 # Le branchement : Lambda interroge la file et reçoit les messages par lots
 resource "aws_lambda_event_source_mapping" "activities" {
-  event_source_arn        = aws_sqs_queue.activities.arn
+  event_source_arn        = var.queue_arn
   function_name           = module.process_activity.function_name
   batch_size              = 10
   function_response_types = ["ReportBatchItemFailures"]
