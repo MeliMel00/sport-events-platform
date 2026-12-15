@@ -152,6 +152,12 @@ main ul:not(.steps) li { margin: 6px 0; }
         <li><a href="#m3-revision"><span>11</span>Se tester</a></li>
       </ol>
     </li>
+    <li class="nav-group"><a class="group-link" href="#part-m4"><span>M4</span>Observer et sécuriser</a>
+      <ol>
+        <li><a href="#m4-revue"><span>1</span>La relecture du M3</a></li>
+        <li><a href="#m4"><span>2</span>Préparer le jalon</a></li>
+      </ol>
+    </li>
     <li class="nav-group"><a class="group-link" href="#suite"><span>→</span>La suite</a></li>
   </ol>
 </nav>
@@ -1418,11 +1424,83 @@ ConditionExpression = "NOT contains(activity_ids, :id)"
     <div class="answer"><p>Sur <code>training-events</code> : <b>la boucle récursive</b> (la Step Function écrit dans la table qu'écoute le Pipe : filtre sur <code>INSERT</code> et hors <code>stats#</code>), <b>la livraison au moins une fois</b> (écriture conditionnelle, compteur avec la liste des ids comptés), <b>les messages empoisonnés</b> (<code>ReportBatchItemFailures</code> et DLQ après 3 tentatives). Pour approfondir : <code>LATEST</code> / <code>TRIM_HORIZON</code>, couplage faible avec ses compromis, ordre non garanti hors FIFO. Toujours : le problème, ce que j'ai fait, le compromis.</p></div>
   </details>
 </section>
+<section id="m4-revue">
+  <div class="eyebrow" id="part-m4">M4 · Étape 1</div>
+  <h2>La relecture du M3</h2>
+  <p>Les 4 tests du M3 passent, mais une relecture complète trouve des échecs <b>silencieux</b> : rien ne plante de façon visible, et pourtant une donnée est perdue ou fausse. C'est exactement ce que l'observabilité doit attraper.</p>
+  <div class="table-wrap"><table>
+    <tr><th>Gravité</th><th>Problème</th><th>Scénario</th></tr>
+    <tr><td>🔴</td><td>La date n'est pas validée à l'entrée de l'API</td><td><code>POST {"id":"5","sport":"Run"}</code> : activité enregistrée, email envoyé, mais la Step Function échoue sur <code>$toMillis</code>. Compteur faux, personne prévenu.</td></tr>
+    <tr><td>🔴</td><td>Politique du topic sans condition</td><td>N'importe quelle règle EventBridge peut publier dessus (<i>confused deputy</i>). Il manque <code>aws:SourceArn</code>.</td></tr>
+    <tr><td>🔴</td><td>Pipe sans limite de retry ni DLQ</td><td>Pour un stream, il réessaie à l'infini par défaut : un enregistrement refusé bloque tout le shard.</td></tr>
+    <tr><td>🔴</td><td>Cibles de la règle sans DLQ</td><td>Après les retries par défaut, l'événement est perdu sans trace.</td></tr>
+    <tr><td>🟠</td><td>Trust policies sans <code>aws:SourceAccount</code></td><td>Bonne pratique contre le <i>confused deputy</i>.</td></tr>
+    <tr><td>🟠</td><td>Email en JSON brut, avec l'ID du compte</td><td>Un <i>input transformer</i> n'envoie que l'utile.</td></tr>
+    <tr><td>🟠</td><td>Semaine calculée en UTC</td><td>Lundi 0 h 30 à Paris = dimanche en UTC : semaine précédente. À décider.</td></tr>
+    <tr><td>🟢</td><td>Commentaires des squelettes, descriptions imprécises, style de <code>handler.ts</code></td><td>Ménage.</td></tr>
+  </table></div>
+</section>
+<section id="m4">
+  <div class="eyebrow">M4 · Étape 2 · Préparation</div>
+  <h2>Préparer le jalon M4</h2>
+  <p><b>Objectif :</b> savoir <b>tout de suite</b> quand quelque chose échoue, ne plus rien perdre en silence, et fermer les portes ouvertes.</p>
+  <pre><code>Échec quelque part ──▶ DLQ ou erreur ──▶ métrique CloudWatch ──▶ ALARME ──▶ topic « alertes » ──▶ 📧
+Requête ──▶ API (signée, IAM) ──▶ … ──▶ trace X-Ray de bout en bout</code></pre>
+  <h3>Ce qu'on va construire</h3>
+  <div class="table-wrap"><table>
+    <tr><th>Partie</th><th>Contenu</th><th>Ce que tu pratiques</th></tr>
+    <tr><td>1. Valider à la frontière</td><td><code>process_activity</code> exige une date ISO 8601, avec tests</td><td>Validation, TypeScript, tests du handler</td></tr>
+    <tr><td>2. Ne plus rien perdre</td><td>Pipe : retries limités + DLQ. Cibles de la règle : retry + DLQ. Step Function : <code>Retry</code> sur les erreurs passagères</td><td>Gestion d'erreurs asynchrones, DLQ partout</td></tr>
+    <tr><td>3. Être prévenu</td><td>Topic <code>alerts</code> + alarmes : messages en DLQ, erreurs Lambda, exécutions en échec, échecs du Pipe</td><td>Métriques, alarmes, seuils</td></tr>
+    <tr><td>4. Suivre une activité</td><td>Logs structurés, X-Ray sur les Lambdas et Step Functions, une requête Logs Insights</td><td>Traces, corrélation, debug</td></tr>
+    <tr><td>5. Sécuriser</td><td>Conditions <code>aws:SourceArn</code> / <code>SourceAccount</code>, API en autorisation IAM, revue du moindre privilège, chiffrement et TLS forcé sur S3</td><td>Confused deputy, SigV4, politiques de ressource</td></tr>
+    <tr><td>6. Un email lisible</td><td><i>Input transformer</i> : « 🏃 Run le 20/11 »</td><td>Transformation d'événements</td></tr>
+    <tr><td>7. Les tests</td><td>Provoquer chaque échec et vérifier l'alarme</td><td>Tester l'observabilité elle-même</td></tr>
+  </table></div>
+  <h3>Les décisions à valider au démarrage</h3>
+  <div class="table-wrap"><table>
+    <tr><th>Sujet</th><th>Choix proposé</th><th>Pourquoi</th></tr>
+    <tr><td>Authentification de l'API</td><td>Autorisation <b>IAM</b> (requêtes signées SigV4)</td><td>Gratuit, sans nouveau service. Cognito arrive au M6 avec le front.</td></tr>
+    <tr><td>Alertes</td><td>Un topic <code>alerts</code> séparé du topic des activités</td><td>Ne pas mélanger « tu as couru » et « quelque chose est cassé ».</td></tr>
+    <tr><td>DLQ</td><td>Une file SQS de DLQ pour le Pipe et les cibles, rétention 14 jours</td><td>Pouvoir relire et rejouer ce qui a échoué.</td></tr>
+    <tr><td>Semaine</td><td>Rester en UTC, et le documenter</td><td>Simple et prévisible. Passer à Europe/Paris si ça gêne.</td></tr>
+    <tr><td>Logs</td><td>JSON structuré à la main, sans bibliothèque</td><td>Comprendre avant d'outiller. Powertools plus tard.</td></tr>
+  </table></div>
+  <div class="note"><b>Un piège à anticiper.</b> Une alarme qui n'a jamais sonné n'est pas une alarme qui marche. Chaque alarme sera testée en provoquant volontairement l'échec qu'elle surveille.</div>
+  <h3>Les tests qui valideront M4</h3>
+  <div class="table-wrap"><table>
+    <tr><th>Test</th><th>Attendu</th></tr>
+    <tr><td><code>POST</code> sans signature</td><td>403, rien dans la file</td></tr>
+    <tr><td>Activité sans date</td><td>Refusée par la Lambda, DLQ, alarme « DLQ non vide », email d'alerte</td></tr>
+    <tr><td>Step Function cassée volontairement</td><td>Exécution en échec, alarme, email d'alerte</td></tr>
+    <tr><td>Activité valide</td><td>Email lisible, trace X-Ray de l'API jusqu'à DynamoDB</td></tr>
+  </table></div>
+  <h3>Avant de commencer</h3>
+  <div class="table-wrap"><table>
+    <tr><td>Connexion</td><td><code>aws sso login --use-device-code</code>, puis <code>aws sts get-caller-identity</code>.</td></tr>
+    <tr><td>Email</td><td>Il faudra confirmer un 2e abonnement, celui du topic <code>alerts</code>.</td></tr>
+    <tr><td>Cours</td><td>Udemy : CloudWatch (métriques, alarmes, Logs Insights), X-Ray, IAM avancé (conditions, confused deputy). Ces sujets comptent aussi pour la SAA.</td></tr>
+  </table></div>
+  <div class="note"><b>Le coût.</b> 10 alarmes, 3 tableaux de bord et 100 000 traces X-Ray gratuits par mois. Logs Insights facture au Go analysé : quelques Ko ici. On détruit tout en fin de séance.</div>
+  <h3>À réfléchir d'ici là</h3>
+  <details>
+    <summary>Pourquoi les 4 tests du M3 n'ont-ils pas vu le bug de la date manquante ?</summary>
+    <div class="answer"><p>Parce qu'ils n'envoyaient que des cas prévus. Un échec dans un consommateur asynchrone n'est jamais renvoyé au client : l'API a répondu 200 bien avant. Sans alarme, il passe inaperçu.</p></div>
+  </details>
+  <details>
+    <summary>Qu'est-ce que le <i>confused deputy</i> ?</summary>
+    <div class="answer"><p>Un service de confiance (le « député », ici EventBridge) agit pour le compte de quelqu'un qui n'aurait pas dû y avoir accès. Si ton topic accepte tout <code>events.amazonaws.com</code>, la règle d'un autre compte pourrait publier dessus. La condition <code>aws:SourceArn</code> limite l'accès à ta règle.</p></div>
+  </details>
+  <details>
+    <summary>Pourquoi faut-il une DLQ à chaque étape asynchrone ?</summary>
+    <div class="answer"><p>Chaque étape réessaie puis abandonne de son côté. Sans DLQ, l'abandon efface l'événement. Avec une DLQ, il est gardé, visible par une alarme, et peut être rejoué.</p></div>
+  </details>
+</section>
 <section id="suite">
   <div class="eyebrow">Et après</div>
   <h2>La suite</h2>
   <ul class="steps">
-    <li><span class="tag now">Prochain</span><div>M4 : observabilité et sécurité (alarmes, traces, authentification de l'API, email lisible avec un <i>input transformer</i>).</div></li>
+    <li><span class="tag now">Prochain</span><div>M4 : observer et sécuriser. Le plan est à l'<a href="#m4">étape 2 de M4</a>, et la relecture du M3 à l'<a href="#m4-revue">étape 1</a>.</div></li>
     <li><span class="tag">Fin février</span><div>Formation « Architecture sur AWS » avec passage de certification, probablement la SAA-C03. Puis M6 à M9 pour la mettre en pratique, et M10 à M12 pour Bedrock, le RAG et un agent.</div></li>
     <li><span class="tag">À faire</span><div>Tester l'import avec ton vrai export Strava.</div></li>
   </ul>
