@@ -8,3 +8,13 @@ variable "notification_email" {
   type        = string
   sensitive   = true # Terraform masque la valeur dans le plan et les logs
 }
+
+variable "table_name" {
+  description = "Nom de la table des activités, fourni par l'étape processing"
+  type        = string
+}
+
+variable "table_arn" {
+  description = "ARN de la table des activités, fourni par l'étape processing"
+  type        = string
+}

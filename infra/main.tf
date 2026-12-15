@@ -28,4 +28,8 @@ module "events" {
   stream_arn = module.processing.stream_arn
 
   notification_email = var.notification_email
+
+  table_name = module.processing.table_name
+
+  table_arn = module.processing.table_arn
 }
