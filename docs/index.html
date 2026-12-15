@@ -141,6 +141,15 @@ main ul:not(.steps) li { margin: 6px 0; }
       <ol>
         <li><a href="#m3-notions"><span>1</span>Les notions</a></li>
         <li><a href="#m3"><span>2</span>Préparer le jalon</a></li>
+        <li><a href="#m3-ts"><span>3</span>Passer en TypeScript</a></li>
+        <li><a href="#m3-cablage"><span>4</span>Brancher les modules</a></li>
+        <li><a href="#m3-boucle"><span>5</span>La boucle infinie</a></li>
+        <li><a href="#m3-droits"><span>6</span>Rôle ou politique de ressource</a></li>
+        <li><a href="#m3-stats"><span>7</span>Un compteur idempotent</a></li>
+        <li><a href="#m3-couplage"><span>8</span>Le couplage faible</a></li>
+        <li><a href="#m3-tests"><span>9</span>Les tests</a></li>
+        <li><a href="#m3-erreurs"><span>10</span>Tes erreurs utiles</a></li>
+        <li><a href="#m3-revision"><span>11</span>Se tester</a></li>
       </ol>
     </li>
     <li class="nav-group"><a class="group-link" href="#suite"><span>→</span>La suite</a></li>
@@ -1261,15 +1270,163 @@ aws sqs get-queue-attributes --queue-url "$(terraform output -raw activities_que
   </details>
 </section>
 
+<section id="m3-ts">
+  <div class="eyebrow">M3 · Étape 3</div>
+  <h2>Passer en TypeScript</h2>
+  <p>Avant le M3, le code des Lambdas est passé de Python à TypeScript, sur Node.js 24.</p>
+  <pre><code>src/&lt;fonction&gt;/handler.ts ──esbuild──▶ dist/&lt;fonction&gt;/handler.mjs ──Terraform──▶ zip ▶ Lambda nodejs24.x</code></pre>
+  <ul>
+    <li><b><code>npm run check</code></b> : vérification des types (<code>tsc</code>), tests (<code>node --test</code>), puis build. À lancer avant chaque <code>terraform apply</code>, car Terraform zippe <code>dist/</code>.</li>
+    <li><b>esbuild</b> regroupe chaque handler en un fichier, sans le SDK AWS : le runtime Lambda le fournit déjà.</li>
+    <li><b>Provider AWS en 6.x</b> : le 5.x ne connaît pas <code>nodejs24.x</code>.</li>
+    <li><b>Mode <code>strict</code></b> : <code>row["Activity Date"]</code> est de type <code>string | undefined</code>. TypeScript t'oblige à traiter la colonne absente, avec une erreur explicite. Après le <code>if (rawDate === undefined) throw …</code>, il sait que <code>rawDate</code> est un <code>string</code> : c'est le <i>narrowing</i>.</li>
+  </ul>
+  <div class="note"><b>Normaliser à la frontière.</b> L'API reçoit des dates ISO 8601, le CSV Strava des dates américaines (<code>Nov 1, 2026, 8:00:00 AM</code>, en UTC). <code>toIsoDate</code> les convertit dès l'import, en ajoutant <code>" UTC"</code> pour ne pas dépendre du fuseau de la machine. Tout le reste du pipeline ne voit qu'un format.</div>
+</section>
+<section id="m3-cablage">
+  <div class="eyebrow">M3 · Étape 4</div>
+  <h2>Brancher les modules</h2>
+  <p>Un module est une boîte fermée. Il reçoit des valeurs par ses <code>variable</code>, en expose par ses <code>output</code>. <code>main.tf</code> fait le câblage.</p>
+  <pre><code>processing/outputs.tf          main.tf                               events/variables.tf
+output "stream_arn"   ──▶   stream_arn = module.processing.stream_arn   ──▶   variable "stream_arn"
+                            (entrée)     (étape qui fournit).(sa sortie)
+terraform.tfvars ──▶ infra/variables.tf ──▶ notification_email = var.notification_email ──▶ variable "notification_email"</code></pre>
+  <div class="table-wrap"><table>
+    <tr><th>Notion</th><th>À retenir</th></tr>
+    <tr><td>Deux noms par ressource</td><td>Le nom Terraform (<code>activity_recorded</code>, avec des <code>_</code>) sert aux références. Le nom AWS (<code>name = "training-events-…"</code>, avec des <code>-</code>) est celui de la console.</td></tr>
+    <tr><td>Une référence</td><td><code>type.nom.attribut</code> : <code>.arn</code>, <code>.name</code>, <code>.stream_arn</code>…</td></tr>
+    <tr><td><code>"var.x"</code> ≠ <code>var.x</code></td><td>Entre guillemets, c'est du texte.</td></tr>
+    <tr><td>Réglage ou ressource</td><td>Le stream est un réglage de la table (<code>stream_enabled</code>), pas une ressource de plus dans le plan.</td></tr>
+    <tr><td><code>depends_on</code></td><td>Quand Terraform ne peut pas déduire l'ordre : le Pipe utilise le rôle, mais pas la politique de droits.</td></tr>
+    <tr><td><code>sensitive = true</code></td><td>La valeur n'apparaît ni dans le plan ni dans les logs. Le <code>.tfvars</code> est ignoré par git.</td></tr>
+  </table></div>
+</section>
+<section id="m3-boucle">
+  <div class="eyebrow">M3 · Étape 5</div>
+  <h2>La boucle infinie</h2>
+  <p>La Step Function écrit ses stats dans la table qui a un stream. Ses écritures repassent donc par le Pipe, qui la relance, qui réécrit… C'est l'effet Larsen : un système qui se nourrit de sa propre sortie.</p>
+  <pre><code>   table ──(stream)──▶ Pipe ──▶ bus ──▶ Step Function
+    ▲                                        │
+    └──────── elle écrit les stats ──────────┘</code></pre>
+  <div class="table-wrap"><table>
+    <tr><th>Écriture</th><th>Type</th><th>Filtre « INSERT et pas <code>stats#</code> »</th></tr>
+    <tr><td>Activité <code>2001</code></td><td><code>INSERT</code></td><td>✅ passe</td></tr>
+    <tr><td>Création de <code>stats#2026-W47#Run</code></td><td><code>INSERT</code></td><td>❌ bloquée par la condition <code>stats#</code></td></tr>
+    <tr><td>Compteur 1 → 2</td><td><code>MODIFY</code></td><td>❌ bloquée par la condition <code>INSERT</code></td></tr>
+  </table></div>
+  <div class="note"><b>À retenir.</b> Quand un traitement écrit dans la source qu'il écoute, il se redéclenche lui-même. Deux solutions : écrire ailleurs, ou filtrer ses propres écritures. Le test 1 l'a prouvé : 1 seule exécution.</div>
+</section>
+<section id="m3-droits">
+  <div class="eyebrow">M3 · Étape 6</div>
+  <h2>Rôle ou politique de ressource</h2>
+  <pre><code>Pipe ──(rôle, pipes.amazonaws.com)──▶ Bus ──▶ Règle ─┬─(politique du topic, events.amazonaws.com)──▶ SNS
+                                                     └─(rôle, events.amazonaws.com)──▶ Step Function ──(rôle, states.amazonaws.com)──▶ DynamoDB</code></pre>
+  <div class="table-wrap"><table>
+    <tr><th></th><th>Rôle IAM</th><th>Politique de ressource</th></tr>
+    <tr><td>Qui porte le droit</td><td>celui qui agit</td><td>celui qui reçoit</td></tr>
+    <tr><td>Le <code>principals</code></td><td>dans la trust policy : qui peut endosser le rôle</td><td>dans la politique de la ressource : qui peut agir sur elle</td></tr>
+    <tr><td>Dans le projet</td><td>Pipe, Lambdas, règle → Step Functions, Step Function</td><td>topic SNS, S3 → Lambda (<code>aws_lambda_permission</code>)</td></tr>
+  </table></div>
+  <p><b>Moindre privilège :</b> un <code>statement</code> par ressource. Fusionnés, les droits se croiseraient (lire des enregistrements sur le bus, publier sur le stream).</p>
+  <div class="note"><b>Le piège du jour.</b> La trust policy prend le document <code>…_assume</code>, la politique de droits l'autre. Inversés, AWS répond <i>MalformedPolicyDocument</i>. Astuce : sur la bonne ligne, « assume » apparaît deux fois.</div>
+</section>
+<section id="m3-stats">
+  <div class="eyebrow">M3 · Étape 7</div>
+  <h2>Un compteur idempotent</h2>
+  <p>EventBridge livre au moins une fois. Un même événement peut donc arriver deux fois. Le compteur garde la liste des activités déjà comptées.</p>
+  <pre><code>UpdateExpression    = "ADD #count :one, activity_ids :ids"
+ConditionExpression = "NOT contains(activity_ids, :id)"
+→ refusé (ConditionalCheckFailedException) : état DejaComptee, l'exécution réussit</code></pre>
+  <ul>
+    <li><b>Upsert :</b> <code>UpdateItem</code> crée la ligne si elle manque, et <code>ADD</code> part de 0.</li>
+    <li><b>Mots réservés :</b> <code>count</code> en est un. <code>#nom</code> remplace un nom d'attribut, <code>:valeur</code> une valeur.</li>
+    <li><b>Standard, pas Express :</b> historique visible, exactement une fois par exécution, gratuit à ce volume.</li>
+    <li><b>JSONata :</b> <code>$fromMillis($toMillis(date), '[X0001]-W[W01]')</code> donne la semaine ISO. Le dimanche 1er novembre 2026 tombe en W44.</li>
+    <li><b><code>TRIM_HORIZON</code> :</b> le Pipe ne perd pas les activités écrites avant son démarrage, au prix de relectures possibles. D'où l'idempotence.</li>
+  </ul>
+</section>
+<section id="m3-couplage">
+  <div class="eyebrow">M3 · Étape 8</div>
+  <h2>Le couplage faible</h2>
+  <p>La Lambda ne connaît que la table. Elle annonce un fait, <code>ActivityRecorded</code>, et ne sait pas qui écoute.</p>
+  <div class="table-wrap"><table>
+    <tr><th>Appeler chaque service</th><th>Annoncer un fait sur un bus</th></tr>
+    <tr><td>La Lambda connaît tous les services</td><td>Elle ne connaît que la table</td></tr>
+    <tr><td>Un gros rôle IAM</td><td>Un petit rôle par consommateur</td></tr>
+    <tr><td>Une panne SNS bloque tout</td><td>Elle ne touche que l'email</td></tr>
+    <tr><td>Ajouter = modifier la Lambda</td><td>Ajouter = une règle ou une cible</td></tr>
+  </table></div>
+  <p><b>Le prix :</b> un flux plus dur à suivre (traçabilité au M4), une cohérence à terme, et un format d'événement qui devient un contrat.</p>
+  <p><b>Fan-out :</b> une règle, deux cibles, un seul motif à maintenir. Le jour où une cible veut un filtre différent, on la sépare dans sa propre règle (YAGNI : on sait quand changer).</p>
+  <p><b>Vocabulaire :</b> chorégraphie entre les étapes (le bus), orchestration dans un processus (Step Functions).</p>
+</section>
+<section id="m3-tests">
+  <div class="eyebrow">M3 · Étape 9</div>
+  <h2>Les tests</h2>
+  <div class="table-wrap"><table>
+    <tr><th>Test</th><th>Résultat</th></tr>
+    <tr><td>Activité valide</td><td>✅ 1 email, 1 exécution, <code>stats#2026-W47#Run</code> à 1</td></tr>
+    <tr><td>Doublon</td><td>✅ 0 email, 0 exécution, compteur inchangé, log <code>duplicate</code></td></tr>
+    <tr><td>Invalide</td><td>✅ 3 erreurs dans les logs puis DLQ, rien côté M3</td></tr>
+    <tr><td>CSV de 3 activités</td><td>✅ 3 emails, 3 exécutions, W44 Run, W45 Ride, W45 Swim, dates en UTC</td></tr>
+  </table></div>
+  <p>Le doublon ne produit rien, sans une ligne de code en plus : l'écriture refusée ne change pas la table, donc rien n'entre dans le stream. Fin de séance : <code>destroy</code> des 37 ressources, contrôle vide.</p>
+</section>
+<section id="m3-erreurs">
+  <div class="eyebrow">M3 · Étape 10</div>
+  <h2>Tes erreurs utiles</h2>
+  <div class="table-wrap"><table>
+    <tr><th>Erreur</th><th>Conséquence</th><th>Leçon</th></tr>
+    <tr><td><code>stream_enabled</code> dans le bloc <code>attribute</code></td><td>Refusé</td><td>Le stream est un réglage de toute la table.</td></tr>
+    <tr><td><code>stream_arn = …</code> dans un <code>output</code> existant</td><td><i>Unsupported argument</i></td><td>Un output = un bloc, avec un seul <code>value</code>.</td></tr>
+    <tr><td><code>queue_arn</code> pour câbler le stream</td><td>Entrée ou sortie inconnue</td><td>Gauche = entrée du module, droite = sortie de l'étape qui fournit.</td></tr>
+    <tr><td><code>dynamoDB:GetStreams</code>, <code>ListSteams</code></td><td>Action inexistante : aucun droit, aucun message</td><td><code>validate</code> ne vérifie pas les actions IAM.</td></tr>
+    <tr><td><code>source = "var.stream_arn"</code></td><td>Le texte « var.stream_arn » comme étiquette</td><td>Deux <code>source</code> dans le Pipe : l'ARN lu, et l'étiquette publiée.</td></tr>
+    <tr><td><code>aws_sns_topic.training-events-activities</code></td><td>Ressource introuvable</td><td>On référence le nom Terraform, pas le nom AWS.</td></tr>
+    <tr><td><code>pipes.amazonaws.com</code> sur le topic</td><td>La règle n'aurait pas pu publier</td><td>C'est EventBridge (<code>events</code>) qui publie sur SNS.</td></tr>
+    <tr><td><code>"NOT its contains(…)"</code></td><td>Erreur seulement à l'exécution</td><td>Une expression DynamoDB n'est qu'un texte pour Terraform.</td></tr>
+    <tr><td><code>date: rawDate</code></td><td>Conversion ISO perdue, sans test en échec</td><td>Une fonction testée mais pas branchée ne sert à rien.</td></tr>
+    <tr><td>Politique de droits sur <code>pipe_assume</code></td><td><i>MalformedPolicyDocument</i> à l'<code>apply</code></td><td>Un <code>principals</code> n'a rien à faire dans une politique de droits.</td></tr>
+  </table></div>
+</section>
+<section id="m3-revision">
+  <div class="eyebrow">M3 · Étape 11</div>
+  <h2>Se tester</h2>
+  <p>Réponds d'abord avec tes mots, puis ouvre la réponse.</p>
+  <details>
+    <summary>1. Quelles sont les 4 valeurs de <code>stream_view_type</code>, et pourquoi <code>NEW_IMAGE</code> ici ?</summary>
+    <div class="answer"><p><code>KEYS_ONLY</code>, <code>NEW_IMAGE</code>, <code>OLD_IMAGE</code>, <code>NEW_AND_OLD_IMAGES</code>. On ne fait que des créations : l'ancienne image serait vide, et les clés seules ne donnent ni le sport ni la date.</p></div>
+  </details>
+  <details>
+    <summary>2. Pourquoi un bus dédié plutôt que le bus <code>default</code> ?</summary>
+    <div class="answer"><p>Le bus <code>default</code> reçoit déjà les événements des services AWS. Un bus dédié sépare les événements métier, a sa propre politique de ressource, et peut être archivé et rejoué seul.</p></div>
+  </details>
+  <details>
+    <summary>3. <code>LATEST</code> ou <code>TRIM_HORIZON</code> pour le Pipe ?</summary>
+    <div class="answer"><p><code>TRIM_HORIZON</code> : une activité écrite avant le démarrage du Pipe n'est pas perdue. En contrepartie, un Pipe recréé peut relire 24 h d'enregistrements : les consommateurs doivent être idempotents.</p></div>
+  </details>
+  <details>
+    <summary>4. Pourquoi le filtre « INSERT seulement » ne suffit-il pas ?</summary>
+    <div class="answer"><p>La création d'une ligne de stats est aussi un <code>INSERT</code>. Elle serait annoncée comme une activité. Il faut exclure les <code>id</code> qui commencent par <code>stats#</code>.</p></div>
+  </details>
+  <details>
+    <summary>5. Pour une règle EventBridge, quand un rôle, quand une politique de ressource ?</summary>
+    <div class="answer"><p>SNS, SQS et Lambda acceptent une politique de ressource qui autorise <code>events.amazonaws.com</code>. Pour Step Functions, la cible porte un <code>role_arn</code> avec <code>states:StartExecution</code>.</p></div>
+  </details>
+  <details>
+    <summary>6. En entretien : « Quels pièges connaissez-vous en architecture événementielle ? »</summary>
+    <div class="answer"><p>Sur <code>training-events</code> : <b>la boucle récursive</b> (la Step Function écrit dans la table qu'écoute le Pipe : filtre sur <code>INSERT</code> et hors <code>stats#</code>), <b>la livraison au moins une fois</b> (écriture conditionnelle, compteur avec la liste des ids comptés), <b>les messages empoisonnés</b> (<code>ReportBatchItemFailures</code> et DLQ après 3 tentatives). Pour approfondir : <code>LATEST</code> / <code>TRIM_HORIZON</code>, couplage faible avec ses compromis, ordre non garanti hors FIFO. Toujours : le problème, ce que j'ai fait, le compromis.</p></div>
+  </details>
+</section>
 <section id="suite">
   <div class="eyebrow">Et après</div>
   <h2>La suite</h2>
   <ul class="steps">
-    <li><span class="tag now">Prochain</span><div>M3 : annoncer chaque nouvelle activité sur EventBridge et y réagir avec SNS et Step Functions. Le plan est à l'<a href="#m3">étape 2 de M3</a>.</div></li>
+    <li><span class="tag now">Prochain</span><div>M4 : observabilité et sécurité (alarmes, traces, authentification de l'API, email lisible avec un <i>input transformer</i>).</div></li>
+    <li><span class="tag">Fin février</span><div>Formation « Architecture sur AWS » avec passage de certification, probablement la SAA-C03. Puis M6 à M9 pour la mettre en pratique, et M10 à M12 pour Bedrock, le RAG et un agent.</div></li>
     <li><span class="tag">À faire</span><div>Tester l'import avec ton vrai export Strava.</div></li>
-    <li><span class="tag">En parallèle</span><div>Udemy, cours DVA de Stéphane Maarek : sections 1 à 11 en accéléré (quiz à plus de 80 %), puis Lambda, SQS et DynamoDB. Avant M3 : EventBridge, SNS et Step Functions.</div></li>
   </ul>
-  <footer>Dernière mise à jour : 20 novembre 2026. Ce carnet ne contient ni ID de compte, ni email, ni secret.</footer>
+  <footer>Dernière mise à jour : 16 décembre 2026. Ce carnet ne contient ni ID de compte, ni email, ni secret.</footer>
 </section>
 </main>
 </div>
