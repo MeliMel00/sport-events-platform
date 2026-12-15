@@ -26,4 +26,6 @@ module "events" {
   source = "./modules/events"
 
   stream_arn = module.processing.stream_arn
+
+  notification_email = var.notification_email
 }
