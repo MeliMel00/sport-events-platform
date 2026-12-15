@@ -3,7 +3,7 @@
 #
 #   ingestion  : API + import CSV → file SQS (+ DLQ)
 #   processing : file SQS → Lambda → DynamoDB
-#   events     : à venir au M3 (EventBridge, Step Functions, SNS)
+#   events     : stream DynamoDB → bus EventBridge training-events (Pipe, SNS, Step Functions à venir)
 
 locals {
   src_dir = "${path.root}/../dist" # code compilé par `npm run build`
@@ -20,4 +20,10 @@ module "processing" {
 
   src_dir   = local.src_dir
   queue_arn = module.ingestion.queue_arn # la sortie d'une étape devient l'entrée de la suivante
+}
+
+module "events" {
+  source = "./modules/events"
+
+  stream_arn = module.processing.stream_arn
 }

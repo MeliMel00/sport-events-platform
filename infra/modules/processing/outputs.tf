@@ -7,3 +7,7 @@ output "table_name" {
 output "table_arn" {
   value = aws_dynamodb_table.activities.arn
 }
+
+output "stream_arn" {
+  value = aws_dynamodb_table.activities.stream_arn
+}
