@@ -4,7 +4,7 @@ variable "name" {
 }
 
 variable "source_dir" {
-  description = "Dossier du code Python à zipper"
+  description = "Dossier du code compilé à zipper (dist/<fonction>/handler.mjs)"
   type        = string
 }
 

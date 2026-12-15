@@ -6,7 +6,7 @@
 #   events     : à venir au M3 (EventBridge, Step Functions, SNS)
 
 locals {
-  src_dir = "${path.root}/../src"
+  src_dir = "${path.root}/../dist" # code compilé par `npm run build`
 }
 
 module "ingestion" {

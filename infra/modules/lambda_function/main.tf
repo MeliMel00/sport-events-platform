@@ -1,4 +1,4 @@
-# Une Lambda Python complète : rôle, logs, droits, code.
+# Une Lambda Node.js complète : rôle, logs, droits, code.
 # Chaque appel du module crée une fonction isolée, avec son propre rôle.
 
 # Qui a le droit d'utiliser le rôle : le service Lambda
@@ -55,8 +55,8 @@ data "archive_file" "this" {
 resource "aws_lambda_function" "this" {
   function_name    = var.name
   role             = aws_iam_role.this.arn
-  handler          = "handler.lambda_handler"
-  runtime          = "python3.13"
+  handler          = "handler.handler"
+  runtime          = "nodejs24.x"
   architectures    = ["arm64"]
   timeout          = var.timeout
   filename         = data.archive_file.this.output_path

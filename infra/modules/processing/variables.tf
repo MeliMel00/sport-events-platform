@@ -1,5 +1,5 @@
 variable "src_dir" {
-  description = "Dossier src/ du repo, qui contient le code des Lambdas"
+  description = "Dossier dist/ du repo : le code des Lambdas compilé par npm run build"
   type        = string
 }
 
