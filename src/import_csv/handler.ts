@@ -2,6 +2,7 @@ import { S3Client, GetObjectCommand } from "@aws-sdk/client-s3";
 import { SQSClient, SendMessageCommand } from "@aws-sdk/client-sqs";
 import type { S3Event } from "aws-lambda";
 import { parseCsv } from "./csv.ts";
+import { toIsoDate } from "./date.ts";
 
 const s3 = new S3Client({});
 const sqs = new SQSClient({});
@@ -19,9 +20,12 @@ export const handler = async (event: S3Event): Promise<void> => {
 
     let sent = 0;
     for (const row of parseCsv(content)) {
+      const rawDate = row["Activity Date"]
+      if (rawDate === undefined)
+        throw new Error("No date")
       const message = {
         id: row["Activity ID"],
-        date: row["Activity Date"],
+        date: toIsoDate(rawDate),
         sport: row["Activity Type"],
       };
       await sqs.send(new SendMessageCommand({ QueueUrl: QUEUE_URL, MessageBody: JSON.stringify(message) }));
