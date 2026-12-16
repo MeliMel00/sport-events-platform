@@ -20,3 +20,8 @@ output "api_url" {
 output "imports_bucket" {
   value = aws_s3_bucket.imports.bucket
 }
+
+output "dlq_name" {
+  description = "DLQ de la file des activités : surveillée par monitoring"
+  value       = aws_sqs_queue.activities_dlq.name
+}

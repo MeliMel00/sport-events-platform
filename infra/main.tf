@@ -39,5 +39,9 @@ module "monitoring" {
 
   notification_email = var.notification_email
 
-  events_dlq_name = module.events.dlq_name
+  events_dlq_name       = module.events.dlq_name
+  ingestion_dlq_name    = module.ingestion.dlq_name
+  process_function_name = module.processing.function_name
+  pipe_name             = module.events.pipe_name
+  state_machine_arn     = module.events.state_machine_arn
 }

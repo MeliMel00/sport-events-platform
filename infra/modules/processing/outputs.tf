@@ -11,3 +11,7 @@ output "table_arn" {
 output "stream_arn" {
   value = aws_dynamodb_table.activities.stream_arn
 }
+output "function_name" {
+  description = "Lambda process_activity : surveillée par monitoring"
+  value       = module.process_activity.function_name
+}
