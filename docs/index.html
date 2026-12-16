@@ -160,6 +160,7 @@ main ul:not(.steps) li { margin: 6px 0; }
         <li><a href="#m4-dlq"><span>4</span>Ne plus rien perdre</a></li>
         <li><a href="#m4-alarmes"><span>5</span>Être prévenu</a></li>
         <li><a href="#m4-tests-1"><span>6</span>Premiers tests et erreurs utiles</a></li>
+        <li><a href="#m4-fin"><span>7</span>Suivre, sécuriser, tester</a></li>
       </ol>
     </li>
     <li class="nav-group"><a class="group-link" href="#suite"><span>→</span>La suite</a></li>
@@ -1587,11 +1588,45 @@ if (!("date" in data) || typeof data.date !== "string" || !ISO_DATE.test(data.da
   <p>Fin de séance : <code>destroy</code> des 46 ressources, contrôle vide. Reste au M4 : logs et X-Ray, sécurité (API IAM, <code>aws:SourceAccount</code>, TLS sur S3), email lisible, et les derniers tests (Step Function cassée, POST non signé).</p>
 </section>
 
+<section id="m4-fin">
+  <div class="eyebrow">M4 · Étape 7 · Parties 4 à 7</div>
+  <h2>Suivre, sécuriser, tester</h2>
+  <h3>Suivre une activité</h3>
+  <p>Chaque ligne de <code>process_activity</code> a les mêmes champs : <code>level</code>, <code>msg</code>, <code>activityId</code>, <code>messageId</code>. Le doublon reste en <code>INFO</code> : le mettre en <code>ERROR</code> ferait crier au loup.</p>
+<pre><code>fields @timestamp, level, msg, messageId
+| filter activityId = "2002"
+| sort @timestamp asc</code></pre>
+  <p>X-Ray s'active là où quelque chose s'exécute : les Lambdas (<code>tracing_config</code>, dans le module, donc pour toutes) et la Step Function (<code>tracing_configuration</code>). SQS, DynamoDB et EventBridge n'ont pas de bouton. Sans SDK X-Ray dans le code, l'appel à DynamoDB n'apparaît pas comme sous-segment.</p>
+  <div class="trap"><b>Piège d'examen.</b> Une HTTP API ne prend pas en charge X-Ray : seule une REST API le permet. Et un Pipe ne propage pas la trace : tu obtiens des morceaux de trace séparés, pas un trajet de bout en bout.</div>
+  <h3>Sécuriser</h3>
+  <div class="table-wrap"><table>
+    <tr><th>Protection</th><th>Contre quoi</th></tr>
+    <tr><td>Route en <code>AWS_IAM</code></td><td>N'importe qui sur Internet poste des activités. Sans signature SigV4 : 403.</td></tr>
+    <tr><td><code>aws:SourceArn</code> sur le topic et la DLQ</td><td>Une règle d'un autre compte publie chez toi.</td></tr>
+    <tr><td><code>aws:SourceAccount</code> sur les rôles du Pipe, de la Step Function, de la règle</td><td>Un service endosse ton rôle pour quelqu'un d'autre. Seulement là où AWS le documente : pas sur le rôle d'exécution Lambda.</td></tr>
+    <tr><td>Bucket : <code>Deny</code> si <code>aws:SecureTransport = false</code></td><td>Un fichier envoyé en clair. Un Deny explicite l'emporte sur tous les Allow, même ceux de l'admin.</td></tr>
+  </table></div>
+  <div class="trap"><b>Deux documents par rôle.</b> La politique de confiance dit <b>qui</b> endosse le rôle (<code>sts:AssumeRole</code> seulement). La politique d'autorisations dit <b>ce qu'il fait</b>. Le droit X-Ray mis dans <code>stats_assume</code> passait <code>validate</code> et aurait échoué à l'<code>apply</code>.</div>
+  <h3>Un email lisible</h3>
+  <p>L'input transformer extrait des valeurs (<code>$.detail.dynamodb.NewImage.sport.S</code> : le <code>.S</code> déballe le type DynamoDB) et les place dans un modèle. Pour SNS, le modèle est une chaîne JSON, d'où <code>"\"…\""</code>.</p>
+  <h3>Les tests</h3>
+  <div class="table-wrap"><table>
+    <tr><th>Test</th><th>Résultat</th></tr>
+    <tr><td>POST sans signature</td><td>✅ 403, file vide</td></tr>
+    <tr><td>POST signé (<code>awscurl</code>)</td><td>✅ enregistré, exécution réussie, email lisible</td></tr>
+    <tr><td>Step Function lancée sans date</td><td>✅ FAILED dans <code>Preparer</code>, alarme en moins d'une minute, <b>DLQ à 0</b></td></tr>
+    <tr><td>Bucket en HTTP</td><td>✅ AccessDenied « explicit deny in a resource-based policy »</td></tr>
+    <tr><td>Logs Insights sur <code>activityId</code></td><td>✅</td></tr>
+    <tr><td>X-Ray</td><td>Lambda ✅. Step Function absente des traces : à vérifier dans la console</td></tr>
+  </table></div>
+  <div class="note"><b>Livraison ou traitement.</b> Si EventBridge n'arrive pas à <b>lancer</b> la Step Function : retry puis DLQ. Si elle démarre puis <b>échoue</b> : la livraison a réussi, rien en DLQ, c'est l'alarme <code>ExecutionsFailed</code> qui prévient. Et une erreur permanente ne se réessaie pas.</div>
+</section>
+
 <section id="suite">
   <div class="eyebrow">Et après</div>
   <h2>La suite</h2>
   <ul class="steps">
-    <li><span class="tag now">Prochain</span><div>M4, suite : parties 4 à 7 (logs et X-Ray, sécurité, email lisible, tests). Le plan est à l'<a href="#m4">étape 2 de M4</a> ; les parties 1 à 3 sont faites (<a href="#m4-valider">étapes 3 à 6</a>).</div></li>
+    <li><span class="tag now">Prochain</span><div>M5 : CI/CD et README. Le M4 est terminé (<a href="#m4-valider">étapes 3 à 7</a>).</div></li>
     <li><span class="tag">Fin février</span><div>Formation « Architecture sur AWS » avec passage de certification, probablement la SAA-C03. Puis M6 à M9 pour la mettre en pratique, et M10 à M12 pour Bedrock, le RAG et un agent.</div></li>
     <li><span class="tag">À faire</span><div>Tester l'import avec ton vrai export Strava.</div></li>
   </ul>
