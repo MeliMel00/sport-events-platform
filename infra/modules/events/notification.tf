@@ -34,6 +34,17 @@ resource "aws_cloudwatch_event_target" "email" {
     arn = aws_sqs_queue.events_dlq.arn
   }
 
+  # N'envoyer que l'utile, au lieu de tout l'événement en JSON brut
+  input_transformer {
+    input_paths = {
+      sport = "$.detail.dynamodb.NewImage.sport.S" # .S : déballer la valeur de son type DynamoDB
+      date  = "$.detail.dynamodb.NewImage.date.S"
+      id    = "$.detail.dynamodb.NewImage.id.S"
+    }
+    # SNS attend une chaîne JSON, d'où les guillemets échappés
+    input_template = "\"Nouvelle activité : <sport> le <date> (id <id>)\""
+  }
+
 }
 
 # La politique du topic : « j'accepte qu'EventBridge publie chez moi »
