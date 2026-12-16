@@ -33,3 +33,11 @@ module "events" {
 
   table_arn = module.processing.table_arn
 }
+
+module "monitoring" {
+  source = "./modules/monitoring"
+
+  notification_email = var.notification_email
+
+  events_dlq_name = module.events.dlq_name
+}
