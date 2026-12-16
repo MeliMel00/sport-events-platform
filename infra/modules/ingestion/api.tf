@@ -52,9 +52,10 @@ resource "aws_apigatewayv2_integration" "sqs" {
 
 # La porte : POST /activities
 resource "aws_apigatewayv2_route" "post_activities" {
-  api_id    = aws_apigatewayv2_api.http.id
-  route_key = "POST /activities"
-  target    = "integrations/${aws_apigatewayv2_integration.sqs.id}"
+  api_id             = aws_apigatewayv2_api.http.id
+  route_key          = "POST /activities"
+  target             = "integrations/${aws_apigatewayv2_integration.sqs.id}"
+  authorization_type = "AWS_IAM"
 }
 
 # La publication, avec une limite de débit

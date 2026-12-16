@@ -46,10 +46,17 @@ data "aws_iam_policy_document" "topic" {
       type        = "Service"
       identifiers = ["events.amazonaws.com"] # le service EventBridge : <nom court>.amazonaws.com
     }
+
+    condition {
+      test     = "ArnEquals"
+      variable = "aws:SourceArn"
+      values   = [aws_cloudwatch_event_rule.activity_recorded.arn] # seulement notre règle (confused deputy)
+    }
   }
 }
 
 resource "aws_sns_topic_policy" "activities" {
   arn    = aws_sns_topic.activities.arn
   policy = data.aws_iam_policy_document.topic.json
+
 }
