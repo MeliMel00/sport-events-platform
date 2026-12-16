@@ -31,7 +31,7 @@ data "aws_iam_policy_document" "pipe" {
 resource "aws_iam_role_policy" "pipe" {
   name   = "pipe"
   role   = aws_iam_role.pipe.id
-  policy = data.aws_iam_policy_document.pipe_assume.json
+  policy = data.aws_iam_policy_document.pipe.json
 }
 
 resource "aws_pipes_pipe" "activities" {
