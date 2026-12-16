@@ -156,6 +156,10 @@ main ul:not(.steps) li { margin: 6px 0; }
       <ol>
         <li><a href="#m4-revue"><span>1</span>La relecture du M3</a></li>
         <li><a href="#m4"><span>2</span>Préparer le jalon</a></li>
+        <li><a href="#m4-valider"><span>3</span>Valider à la frontière</a></li>
+        <li><a href="#m4-dlq"><span>4</span>Ne plus rien perdre</a></li>
+        <li><a href="#m4-alarmes"><span>5</span>Être prévenu</a></li>
+        <li><a href="#m4-tests-1"><span>6</span>Premiers tests et erreurs utiles</a></li>
       </ol>
     </li>
     <li class="nav-group"><a class="group-link" href="#suite"><span>→</span>La suite</a></li>
@@ -1153,7 +1157,7 @@ aws sqs get-queue-attributes --queue-url "$(terraform output -raw activities_que
   </details>
 </section>
 
-<div class="part" id="part-m3"><div class="part-kicker">Jalon M3 · Préparé</div><div class="part-title">Les événements</div><p>Annoncer chaque nouvelle activité sur un bus d'événements, et laisser d'autres services y réagir sans que le traitement les connaisse.</p></div>
+<div class="part" id="part-m3"><div class="part-kicker">Jalon M3 · Terminé</div><div class="part-title">Les événements</div><p>Annoncer chaque nouvelle activité sur un bus d'événements, et laisser d'autres services y réagir sans que le traitement les connaisse.</p></div>
 
 <section id="m3-notions">
   <div class="eyebrow">M3 · Étape 1 · Les notions</div>
@@ -1496,11 +1500,98 @@ Requête ──▶ API (signée, IAM) ──▶ … ──▶ trace X-Ray de bou
     <div class="answer"><p>Chaque étape réessaie puis abandonne de son côté. Sans DLQ, l'abandon efface l'événement. Avec une DLQ, il est gardé, visible par une alarme, et peut être rejoué.</p></div>
   </details>
 </section>
+<section id="m4-valider">
+  <div class="eyebrow">M4 · Étape 3 · Partie 1</div>
+  <h2>Valider à la frontière</h2>
+  <p>Un échec dans un consommateur asynchrone n'est jamais renvoyé au client : l'API a déjà répondu. Le seul endroit où refuser une donnée sans dégâts, c'est <b>l'entrée</b>, avant qu'elle ne soit écrite et annoncée. <code>process_activity</code> exige donc une date.</p>
+<pre><code>const ISO_DATE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/; // la forme exacte de toISOString()
+
+if (!("date" in data) || typeof data.date !== "string" || !ISO_DATE.test(data.date)) {
+  throw new Error("Not a real date");
+}</code></pre>
+  <div class="table-wrap"><table>
+    <tr><th>Vérification</th><th>Ce qu'elle attrape</th></tr>
+    <tr><td><code>"date" in data</code></td><td>Le champ est absent. Ne dit rien de sa valeur.</td></tr>
+    <tr><td><code>typeof … === "string"</code></td><td><code>null</code>, un nombre. Et TypeScript sait ensuite que c'est une chaîne : c'est le <i>narrowing</i>.</td></tr>
+    <tr><td>La regex, avec <code>^</code> et <code>$</code></td><td><code>"20 Nov 2026"</code>, que <code>Date.parse</code> accepte mais pas <code>$toMillis</code>.</td></tr>
+  </table></div>
+  <div class="trap"><b>Existence n'est pas validité.</b> Ta première version testait <code>"date" in data</code> puis faisait <code>String(data.date)</code> : <code>null</code> devenait <code>"null"</code> et passait. Convertir masque les mauvaises valeurs, vérifier les révèle.</div>
+  <p>Tests d'abord : les 3 anciens tests ont dû recevoir une date (le contrat a changé), puis 2 nouveaux (sans date, <code>null</code> et <code>"1246"</code>). L'exemple <code>samples/activity.json</code> a été aligné sur le format strict : sois strict sur ce que tu produis, et assouplis seulement si un vrai client en a besoin.</p>
+</section>
+
+<section id="m4-dlq">
+  <div class="eyebrow">M4 · Étape 4 · Partie 2</div>
+  <h2>Ne plus rien perdre</h2>
+  <p>Chaque étape asynchrone réessaie puis abandonne <b>de son côté</b>. Sans DLQ, l'abandon efface l'événement.</p>
+  <div class="table-wrap"><table>
+    <tr><th>Où</th><th>Avant</th><th>Maintenant</th><th>Autorisé par</th></tr>
+    <tr><td>Pipe (stream → bus)</td><td>Retry infini : un enregistrement refusé bloque tout le shard, puis tout expire après 24 h</td><td>3 essais, puis DLQ</td><td><b>Son rôle IAM</b> : <code>sqs:SendMessage</code></td></tr>
+    <tr><td>Cibles de la règle (SNS, Step Functions)</td><td>24 h d'essais, puis perdu</td><td>3 essais en 1 h au plus, puis DLQ</td><td><b>La politique de la file</b> : <code>events.amazonaws.com</code> + <code>aws:SourceArn</code></td></tr>
+    <tr><td>Step Function (<code>UpdateItem</code>)</td><td>Échec à la 1re erreur, compteur faux</td><td><code>Retry</code> 2, 4, 8 s sur les erreurs passagères</td><td>—</td></tr>
+  </table></div>
+  <div class="note"><b>Ton image.</b> Un stream, c'est appeler ton répertoire dans l'ordre : si le 1er contact ne répond pas, tu ne passes jamais au 2e, et le répertoire s'efface au bout de 24 h. La DLQ, c'est le post-it « à rappeler » qui te laisse passer au suivant.</div>
+  <h3>Rôle ou politique de ressource, encore</h3>
+  <p>Le Pipe a son propre rôle : on lui ajoute un droit. Une règle EventBridge dépose dans la DLQ d'une cible <b>en tant que service</b>, même si la cible a un rôle (celui-ci ne sert qu'à lancer la machine) : c'est donc la file qui doit dire « j'accepte EventBridge ».</p>
+  <div class="trap"><b>Le confused deputy.</b> Sans la condition <code>aws:SourceArn</code>, la file accepterait n'importe quelle règle EventBridge, de n'importe quel compte. La condition dit : « EventBridge, mais seulement pour ma règle ». Question classique de la SAA.</div>
+  <h3>Quelles erreurs réessayer</h3>
+  <p>Une erreur <b>passagère</b> dit « pas maintenant » : <code>ProvisionedThroughputExceededException</code>, <code>ThrottlingException</code>, <code>InternalServerError</code>. Une erreur <b>permanente</b> dit « jamais » : table absente, requête mal formée. La réessayer coûte des transitions pour rien. Le doublon reste dans le <code>Catch</code> : <code>Retry</code> passe toujours avant <code>Catch</code>.</p>
+  <div class="trap"><b>Un nom faux ne fait aucune erreur.</b> <code>ErrorEquals</code> est une liste de textes. <code>InternalServerErrorException</code> (mon erreur) ne correspond à rien, et le retry ne se déclenche jamais. Vérifie les noms d'erreur dans la doc.</div>
+</section>
+
+<section id="m4-alarmes">
+  <div class="eyebrow">M4 · Étape 5 · Partie 3</div>
+  <h2>Être prévenu</h2>
+<pre><code>Échec ──▶ DLQ / métrique ──▶ alarme &gt; 0 ──▶ topic training-events-alerts ──▶ 📧</code></pre>
+  <p>Un nouveau module <code>monitoring</code> reçoit en entrée ce qu'il surveille. Ajouter une alarme n'ouvre qu'un dossier.</p>
+<pre><code>module "events"  ──(output dlq_name)──▶  main.tf  ──(events_dlq_name)──▶  module "monitoring"</code></pre>
+  <div class="note"><b>Le sens d'un branchement.</b> Dans <code>main.tf</code>, une ligne <code>x = …</code> dans un bloc <code>module "nom"</code> veut dire « je donne x à ce module ». À gauche le nom côté receveur, à droite <code>module.&lt;qui fabrique&gt;.&lt;son output&gt;</code>. Dans le module, on écrit seulement <code>var.x</code>.</div>
+  <h3>Anatomie d'une alarme</h3>
+  <div class="table-wrap"><table>
+    <tr><th>Réglage</th><th>Rôle</th></tr>
+    <tr><td><code>namespace</code>, <code>metric_name</code></td><td>Quel service, quelle mesure</td></tr>
+    <tr><td><code>dimensions</code></td><td>Quelle ressource précise (une file, une fonction)</td></tr>
+    <tr><td><code>statistic</code>, <code>period</code></td><td><code>Maximum</code> pour un niveau, <code>Sum</code> pour compter des échecs, sur 60 s</td></tr>
+    <tr><td><code>threshold</code> + opérateur</td><td>&gt; 0 : une DLQ doit rester vide</td></tr>
+    <tr><td><code>alarm_actions</code></td><td>L'ARN du topic, pas la souscription</td></tr>
+    <tr><td><code>treat_missing_data</code></td><td><code>notBreaching</code> : pas de donnée = tout va bien</td></tr>
+  </table></div>
+  <div class="table-wrap"><table>
+    <tr><th>Alarme</th><th>Namespace / métrique</th><th>Dimension</th></tr>
+    <tr><td>DLQ ingestion, DLQ events</td><td><code>AWS/SQS</code> · <code>ApproximateNumberOfMessagesVisible</code></td><td><code>QueueName</code></td></tr>
+    <tr><td>Plantages de <code>process_activity</code></td><td><code>AWS/Lambda</code> · <code>Errors</code></td><td><code>FunctionName</code></td></tr>
+    <tr><td>Pipe</td><td><code>AWS/EventBridge/Pipes</code> · <code>ExecutionFailed</code></td><td><code>PipeName</code></td></tr>
+    <tr><td>Step Function</td><td><code>AWS/States</code> · <code>ExecutionsFailed</code></td><td><code>StateMachineArn</code></td></tr>
+  </table></div>
+  <div class="trap"><b>Le pire échec silencieux : l'alarme qui ne sonnera jamais.</b> <code>QueueName = var.notification_email</code> ou <code>ExecutionFailed</code> au lieu de <code>ExecutionsFailed</code> passent <code>validate</code>. CloudWatch cherche une métrique qui n'existe pas, et avec <code>notBreaching</code> l'alarme reste OK pour toujours. D'où la règle : on teste chaque alarme en la faisant sonner.</div>
+  <div class="trap"><b>Piège d'examen.</b> Avec <code>ReportBatchItemFailures</code>, un message invalide ne fait pas monter <code>Errors</code> : l'invocation réussit et signale l'échec dans sa réponse. <code>Errors</code> ne voit que les plantages. Les messages invalides, c'est l'alarme de la DLQ qui les voit.</div>
+</section>
+
+<section id="m4-tests-1">
+  <div class="eyebrow">M4 · Étape 6</div>
+  <h2>Premiers tests et erreurs utiles</h2>
+  <div class="table-wrap"><table>
+    <tr><th>Test</th><th>Résultat</th></tr>
+    <tr><td>Activité sans date</td><td>✅ 3 refus à 60 s d'intervalle, DLQ ingestion à 1, alarme en ALARM ~6 min après l'envoi, email d'alerte reçu</td></tr>
+    <tr><td>Activité valide (non-régression)</td><td>✅ <code>saved</code>, 1 exécution réussie, <code>stats#2026-W44#Run</code>, DLQ events à 0, aucune fausse alarme</td></tr>
+  </table></div>
+  <p>Une alarme n'est jamais instantanée : SQS publie ses métriques chaque minute, parfois avec retard. Et elle ne repasse à OK que quand la DLQ est vidée (purge, rejeu) ou que la rétention de 14 jours efface le message : c'est voulu, un humain doit regarder.</p>
+  <div class="table-wrap"><table>
+    <tr><th>Erreur</th><th>Leçon</th></tr>
+    <tr><td><code>sqs:SendMessage</code> ajouté au statement du stream</td><td>Un statement, c'est « ces actions sur ces ressources ». Une cible, un statement.</td></tr>
+    <tr><td><code>var.aws_sqs_queue.arn</code></td><td>Même module : <code>type.nom.attribut</code>. Autre module : <code>var.</code></td></tr>
+    <tr><td>Blocs collés en fin de fichier</td><td>Un réglage va entre les accolades de la ressource qu'il configure.</td></tr>
+    <tr><td><code>data</code> policy sans <code>resource</code></td><td>Le document n'est qu'un brouillon. Rien n'est attaché, et <code>validate</code> ne dit rien.</td></tr>
+    <tr><td>Ligne ajoutée dans le module qui donne</td><td>On écrit le branchement dans le bloc du module qui reçoit.</td></tr>
+    <tr><td><code>events_dlq.activities_dlq.url</code>, <code>var.events.state_machine_arn</code></td><td>Toujours 3 morceaux pour une ressource, 2 pour une variable.</td></tr>
+  </table></div>
+  <p>Fin de séance : <code>destroy</code> des 46 ressources, contrôle vide. Reste au M4 : logs et X-Ray, sécurité (API IAM, <code>aws:SourceAccount</code>, TLS sur S3), email lisible, et les derniers tests (Step Function cassée, POST non signé).</p>
+</section>
+
 <section id="suite">
   <div class="eyebrow">Et après</div>
   <h2>La suite</h2>
   <ul class="steps">
-    <li><span class="tag now">Prochain</span><div>M4 : observer et sécuriser. Le plan est à l'<a href="#m4">étape 2 de M4</a>, et la relecture du M3 à l'<a href="#m4-revue">étape 1</a>.</div></li>
+    <li><span class="tag now">Prochain</span><div>M4, suite : parties 4 à 7 (logs et X-Ray, sécurité, email lisible, tests). Le plan est à l'<a href="#m4">étape 2 de M4</a> ; les parties 1 à 3 sont faites (<a href="#m4-valider">étapes 3 à 6</a>).</div></li>
     <li><span class="tag">Fin février</span><div>Formation « Architecture sur AWS » avec passage de certification, probablement la SAA-C03. Puis M6 à M9 pour la mettre en pratique, et M10 à M12 pour Bedrock, le RAG et un agent.</div></li>
     <li><span class="tag">À faire</span><div>Tester l'import avec ton vrai export Strava.</div></li>
   </ul>
