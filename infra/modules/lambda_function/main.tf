@@ -30,6 +30,10 @@ data "aws_iam_policy_document" "logs" {
     actions   = ["logs:CreateLogStream", "logs:PutLogEvents"]
     resources = ["${aws_cloudwatch_log_group.this.arn}:*"]
   }
+  statement {
+    actions   = ["xray:PutTraceSegments", "xray:PutTelemetryRecords", "xray:GetSamplingRules", "xray:GetSamplingTargets"]
+    resources = ["*"] # X-Ray n'accepte pas de ressource précise
+  }
 }
 
 # Droits de base + droits propres à la fonction, fusionnés en un document
@@ -74,4 +78,8 @@ resource "aws_lambda_function" "this" {
     aws_cloudwatch_log_group.this,
     aws_iam_role_policy.this,
   ]
+
+  tracing_config {
+    mode = "Active" # "Active" ou "PassThrough" ?
+  }
 }

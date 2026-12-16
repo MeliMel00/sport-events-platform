@@ -3,6 +3,10 @@ resource "aws_sfn_state_machine" "weekly_stats" {
   type     = "STANDARD"             # ① STANDARD ou EXPRESS ? (décisions du M3)
   role_arn = aws_iam_role.stats.arn # le rôle, écrit en 4c
 
+  tracing_configuration {
+    enabled = true
+  }
+
   definition = jsonencode({
     QueryLanguage = "JSONata"
     StartAt       = "Preparer"
@@ -74,6 +78,10 @@ data "aws_iam_policy_document" "stats" {
   statement {
     actions   = ["dynamodb:UpdateItem"] # b
     resources = [var.table_arn]         # c
+  }
+  statement {
+    actions   = ["xray:PutTraceSegments", "xray:PutTelemetryRecords", "xray:GetSamplingRules", "xray:GetSamplingTargets"]
+    resources = ["*"]
   }
 }
 

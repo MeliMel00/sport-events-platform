@@ -12,6 +12,21 @@ type Activity = { id: string; sport: string; [field: string]: unknown };
 // La forme exacte produite par toISOString() : 2026-11-01T08:00:00.000Z
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/;
 
+// Une ligne de log = toujours les mêmes champs, pour pouvoir filtrer dessus
+function log(level: "INFO" | "ERROR", msg: string, fields: Record<string, unknown>): void {
+  console.log(JSON.stringify({ level, msg, ...fields }));
+}
+
+// Retrouver l'id même dans un message invalide (sinon undefined)
+function idOf(body: string): string | undefined {
+  try {
+    const data = JSON.parse(body);
+    return data?.id === undefined ? undefined : String(data.id);
+  } catch {
+    return undefined; // pas du JSON : pas d'id
+  }
+}
+
 function parseActivity(body: string): Activity {
   // Un corps qui n'est pas du JSON lève une exception : le message sera en échec
   const data: unknown = JSON.parse(body);
@@ -25,7 +40,7 @@ function parseActivity(body: string): Activity {
   return { ...data, id: String(data.id), sport: String(data.sport), date: data.date };
 }
 
-async function processBody(body: string): Promise<void> {
+async function processBody(body: string, messageId: string): Promise<void> {
   const activity = parseActivity(body);
   try {
     await db.send(
@@ -35,10 +50,10 @@ async function processBody(body: string): Promise<void> {
         ConditionExpression: "attribute_not_exists(id)",
       }),
     );
-    console.log(JSON.stringify({ saved: activity.id }));
+    log("INFO", "saved", { activityId: activity.id, messageId });
   } catch (e) {
     if (!(e instanceof Error) || e.name !== "ConditionalCheckFailedException") throw e;
-    console.log(JSON.stringify({ duplicate: activity.id })); // doublon : pas une erreur
+    log("INFO", "duplicate", { activityId: activity.id, messageId }); // doublon : pas une erreur
   }
 }
 
@@ -46,10 +61,10 @@ export const handler = async (event: SQSEvent): Promise<SQSBatchResponse> => {
   const failures: SQSBatchItemFailure[] = [];
   for (const record of event.Records) {
     try {
-      await processBody(record.body);
+      await processBody(record.body, record.messageId);
     } catch (e) {
       const error = e instanceof Error ? e.message : String(e);
-      console.log(JSON.stringify({ error, messageId: record.messageId }));
+      log("ERROR", error, { activityId: idOf(record.body), messageId: record.messageId });
       failures.push({ itemIdentifier: record.messageId });
     }
   }
