@@ -24,7 +24,12 @@ data "aws_iam_policy_document" "pipe" {
 
   statement {
     actions   = ["events:PutEvents"]
-    resources = [aws_cloudwatch_event_bus.training.arn] # quel attribut du bus ?
+    resources = [aws_cloudwatch_event_bus.training.arn]
+  }
+
+  statement {
+    actions   = ["sqs:SendMessage"]
+    resources = [aws_sqs_queue.events_dlq.arn] # la DLQ du module, voir dlq.tf
   }
 }
 
@@ -42,8 +47,13 @@ resource "aws_pipes_pipe" "activities" {
 
   source_parameters {
     dynamodb_stream_parameters {
-      starting_position = "TRIM_HORIZON" # "LATEST" ou "TRIM_HORIZON" ?
-      batch_size        = 1
+      starting_position      = "TRIM_HORIZON" # "LATEST" ou "TRIM_HORIZON" ?
+      batch_size             = 1
+      maximum_retry_attempts = 3
+
+      dead_letter_config {
+        arn = aws_sqs_queue.events_dlq.arn # le même ARN que dans ton statement
+      }
     }
 
     filter_criteria {

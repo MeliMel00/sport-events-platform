@@ -35,6 +35,12 @@ resource "aws_sfn_state_machine" "weekly_stats" {
             ":id"  = { S = "{% $activity.id.S %}" }
           }
         }
+        Retry = [{
+          ErrorEquals     = ["DynamoDB.ProvisionedThroughputExceededException", "DynamoDB.ThrottlingException", "DynamoDB.InternalServerError"] # erreurs passagères uniquement
+          IntervalSeconds = 2
+          MaxAttempts     = 3
+          BackoffRate     = 2
+        }]
         Catch = [{
           ErrorEquals = ["DynamoDB.ConditionalCheckFailedException"] # ④ l'erreur d'une condition refusée (vue au M2)
           Next        = "DejaComptee"
@@ -111,4 +117,13 @@ resource "aws_cloudwatch_event_target" "stats" {
   event_bus_name = aws_cloudwatch_event_bus.training.name           # le NOM du bus
   arn            = aws_sfn_state_machine.weekly_stats.arn           # la cible : ta machine à états
   role_arn       = aws_iam_role.rule_to_stats.arn                   # le rôle qui donne le droit de la lancer
+
+  retry_policy {
+    maximum_retry_attempts       = 3    # ton choix, comme pour le Pipe
+    maximum_event_age_in_seconds = 3600 # abandonner après 1 h au lieu de 24 h
+  }
+
+  dead_letter_config {
+    arn = aws_sqs_queue.events_dlq.arn
+  }
 }

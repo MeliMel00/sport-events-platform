@@ -24,6 +24,16 @@ resource "aws_cloudwatch_event_target" "email" {
   rule           = aws_cloudwatch_event_rule.activity_recorded.name
   event_bus_name = aws_cloudwatch_event_bus.training.name # pareil : le NOM
   arn            = aws_sns_topic.activities.arn
+
+  retry_policy {
+    maximum_retry_attempts       = 3    # ton choix, comme pour le Pipe
+    maximum_event_age_in_seconds = 3600 # abandonner après 1 h au lieu de 24 h
+  }
+
+  dead_letter_config {
+    arn = aws_sqs_queue.events_dlq.arn
+  }
+
 }
 
 # La politique du topic : « j'accepte qu'EventBridge publie chez moi »
