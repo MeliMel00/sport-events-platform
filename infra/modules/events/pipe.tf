@@ -1,3 +1,5 @@
+data "aws_caller_identity" "current" {}
+
 # Qui a le droit d'utiliser le rôle : le service Pipes
 data "aws_iam_policy_document" "pipe_assume" {
   statement {
@@ -6,6 +8,13 @@ data "aws_iam_policy_document" "pipe_assume" {
     principals {
       type        = "Service"
       identifiers = ["pipes.amazonaws.com"]
+    }
+
+    # Seulement quand Pipes agit pour MON compte (confused deputy)
+    condition {
+      test     = "StringEquals"
+      variable = "aws:SourceAccount"
+      values   = [data.aws_caller_identity.current.account_id]
     }
   }
 }

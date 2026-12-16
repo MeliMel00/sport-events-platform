@@ -66,6 +66,11 @@ data "aws_iam_policy_document" "stats_assume" {
       type        = "Service"
       identifiers = ["states.amazonaws.com"] # a
     }
+    condition {
+      test     = "StringEquals"
+      variable = "aws:SourceAccount"
+      values   = [data.aws_caller_identity.current.account_id] # défini dans pipe.tf, même module
+    }
   }
 }
 
@@ -98,6 +103,11 @@ data "aws_iam_policy_document" "rule_assume" {
     principals {
       type        = "Service"
       identifiers = ["events.amazonaws.com"] # d
+    }
+    condition {
+      test     = "StringEquals"
+      variable = "aws:SourceAccount"
+      values   = [data.aws_caller_identity.current.account_id] # défini dans pipe.tf, même module
     }
   }
 }
