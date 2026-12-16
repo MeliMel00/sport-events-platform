@@ -64,3 +64,34 @@ resource "aws_s3_bucket_notification" "imports" {
 
   depends_on = [aws_lambda_permission.allow_s3]
 }
+
+# Refuser toute requête qui n'est pas en HTTPS, même la mienne
+data "aws_iam_policy_document" "imports_tls" {
+  statement {
+    effect  = "Deny" # un Deny explicite l'emporte sur tous les Allow
+    actions = ["s3:*"]
+    resources = [
+      aws_s3_bucket.imports.arn,        # le bucket lui-même
+      "${aws_s3_bucket.imports.arn}/*", # et tous ses fichiers
+    ]
+
+    principals {
+      type        = "*"
+      identifiers = ["*"]
+    }
+
+    condition {
+      test     = "Bool"
+      variable = "aws:SecureTransport"
+      values   = ["false"] # connexion non chiffrée
+    }
+  }
+}
+
+resource "aws_s3_bucket_policy" "imports" {
+  bucket = aws_s3_bucket.imports.id
+  policy = data.aws_iam_policy_document.imports_tls.json
+
+  # S3 refuse 2 modifications simultanées du même bucket : on attend le blocage d'accès public
+  depends_on = [aws_s3_bucket_public_access_block.imports]
+}
