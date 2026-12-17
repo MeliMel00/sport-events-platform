@@ -1658,11 +1658,39 @@ Bouton « Run workflow » ──▶ approbation (environnement dev) ──▶ OI
   </ol>
 </section>
 
+<section id="m5-fait">
+  <div class="eyebrow">M5 · Parties 1 à 4 · 17 décembre</div>
+  <h2>CI, état S3, OIDC et déploiement depuis GitHub</h2>
+  <div class="table-wrap"><table>
+    <tr><th>Partie</th><th>Ce qui a été fait</th><th>À retenir</th></tr>
+    <tr><td>1. CI</td><td><code>ci.yml</code> sur <code>pull_request</code> : types, tests, build, <code>fmt -check</code>, <code>validate</code>, tflint, checkov. checkov passé de 28 échecs à 0</td><td>Trier checkov : corriger ce qui est utile et gratuit, ignorer le reste <b>avec une justification écrite</b> (<code>.checkov.yaml</code>)</td></tr>
+    <tr><td>2. État S3</td><td>Bucket privé, versionné, chiffré, créé <b>hors</b> Terraform. Backend <code>s3</code> + <code>use_lockfile</code></td><td>La poule et l'œuf : l'état doit exister avant Terraform, et un <code>destroy</code> ne doit jamais l'emporter</td></tr>
+    <tr><td>3. OIDC</td><td>Fournisseur GitHub + rôle dont la confiance vérifie <code>aud</code> et <code>sub</code></td><td>Le fournisseur établit la confiance, le rôle donne les droits. Sans <code>sub</code>, n'importe quel dépôt GitHub endosse ton rôle</td></tr>
+    <tr><td>4. Déploiement</td><td><code>deploy.yml</code> manuel : plan, apply, destroy, avec confirmation tapée. Environnement <code>dev</code> limité à <code>main</code></td><td><code>id-token: write</code> pour demander le jeton. <code>secrets.X</code> pour un secret, <code>vars.X</code> pour le reste</td></tr>
+  </table></div>
+  <h3>Les pièges rencontrés</h3>
+  <ul>
+    <li><b>Le <code>sub</code> immuable.</b> GitHub envoie <code>repo:compte@id/dépôt@id:environment:dev</code>. Les identifiants numériques empêchent quelqu'un de reprendre ton nom de compte supprimé pour usurper tes droits (<i>repojacking</i>). Le premier plan a échoué sur <code>AssumeRoleWithWebIdentity</code>.</li>
+    <li><b>Pas d'approbation obligatoire</b> sur un dépôt privé en offre gratuite : remplacée par le déclenchement manuel (seul toi peux le lancer) et la confirmation tapée.</li>
+    <li><b>Chiffrer SNS casse les alertes</b> : avec la clé gérée par AWS, EventBridge et CloudWatch ne peuvent plus publier. SQS, lui, a une clé gérée par SQS, sans KMS.</li>
+    <li><b>Où mettre la DLQ.</b> Déclenchement par une file (SQS) : sur la file. Déclenchement asynchrone (S3, SNS, EventBridge) : sur la Lambda. <code>import_csv</code> n'en a pas encore.</li>
+    <li><b>Nom Terraform ou nom AWS.</b> Dans une référence, toujours <code>type.nomTerraform.attribut</code>. Le nom Terraform est le 2e mot de la ligne <code>resource</code>, jamais ce qui suit <code>name =</code>.</li>
+  </ul>
+  <h3>Tests</h3>
+  <div class="table-wrap"><table>
+    <tr><th>Test</th><th>Résultat</th></tr>
+    <tr><td>PR mal formatée</td><td>✅ CI rouge sur <code>fmt -check</code>, TypeScript vert, puis verte une fois corrigée</td></tr>
+    <tr><td>Plan, apply, destroy depuis Actions</td><td>✅ 50 ressources, état partagé avec le PC</td></tr>
+    <tr><td>Tests du M4 sur ce déploiement</td><td>✅ 403 sans signature, email lisible, DLQ + alarme, HTTP refusé</td></tr>
+    <tr><td>Journal d'accès de l'API</td><td>✅ une ligne JSON par requête</td></tr>
+  </table></div>
+</section>
+
 <section id="suite">
   <div class="eyebrow">Et après</div>
   <h2>La suite</h2>
   <ul class="steps">
-    <li><span class="tag now">En cours</span><div>M5 : CI/CD et README, <a href="#m5">préparation</a>. Partie 1 : la CI.</div></li>
+    <li><span class="tag now">En cours</span><div>M5 : parties 1 à 4 faites (<a href="#m5-fait">bilan</a>). Reste : DLQ sur <code>import_csv</code> + alarme, puis le README.</div></li>
     <li><span class="tag">Fin février</span><div>Formation « Architecture sur AWS » avec passage de certification, probablement la SAA-C03. Puis M6 à M9 pour la mettre en pratique, et M10 à M12 pour Bedrock, le RAG et un agent.</div></li>
     <li><span class="tag">À faire</span><div>Tester l'import avec ton vrai export Strava.</div></li>
   </ul>
