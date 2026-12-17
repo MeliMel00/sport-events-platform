@@ -1,0 +1,59 @@
+# Déploiement manuel : plan, apply ou destroy, depuis GitHub, sans clé AWS (OIDC).
+name: Deploy
+
+on:
+  workflow_dispatch: # déclenchement À LA MAIN (bouton « Run workflow »)
+    inputs:
+      action:
+        description: "plan, apply ou destroy"
+        type: choice
+        options: [plan, apply, destroy]
+        default: plan
+      confirm:
+        description: "Pour apply ou destroy : retape le nom de l'action"
+        required: false
+
+permissions:
+  contents: read
+  id-token: write # le droit de DEMANDER la carte d'identité OIDC à GitHub
+
+concurrency: deploy-dev                 # jamais deux déploiements en même temps
+
+jobs:
+  terraform:
+    runs-on: ubuntu-latest
+    environment: dev # l'environnement qui contient les secrets (et la règle « main seulement »)
+    defaults:
+      run:
+        working-directory: infra
+    env:
+      TF_VAR_notification_email: ${{ secrets.NOTIFICATION_EMAIL }} # le nom du secret de l'email
+    steps:
+      - name: Refuser si la confirmation ne correspond pas
+        if: inputs.action != 'plan' && inputs.confirm != inputs.action
+        run: echo "Tape '${{ inputs.action }}' dans confirm" && exit 1
+
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - name: Build des Lambdas (Terraform zippe dist/)
+        working-directory: .
+        run: npm ci && npm run build # produit dist/ SANS relancer types et tests
+
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN }} # le secret qui contient l'ARN du rôle
+          aws-region: eu-west-3
+
+      - uses: hashicorp/setup-terraform@v3
+      - run: terraform init -input=false -backend-config="bucket=${{ vars.TF_STATE_BUCKET }}" # secrets ou vars ?
+
+      - if: inputs.action == 'plan'
+        run: terraform plan -input=false
+      - if: inputs.action == 'apply'
+        run: terraform apply -input=false -auto-approve
+      - if: inputs.action == 'destroy'
+        run: terraform destroy -input=false -auto-approve
