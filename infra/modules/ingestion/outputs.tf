@@ -25,3 +25,8 @@ output "dlq_name" {
   description = "DLQ de la file des activités : surveillée par monitoring"
   value       = aws_sqs_queue.activities_dlq.name
 }
+
+output "import_failures_name" {
+  description = "Événements S3 qu'import_csv n'a pas réussi à traiter : surveillée par monitoring"
+  value       = aws_sqs_queue.import_failures.name
+}

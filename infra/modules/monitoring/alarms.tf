@@ -26,6 +26,21 @@ resource "aws_cloudwatch_metric_alarm" "ingestion_dlq" {
   treat_missing_data  = "notBreaching"
 }
 
+# Un CSV dont l'import a échoué 3 fois (1 + 2 nouveaux essais) : à corriger puis redéposer
+resource "aws_cloudwatch_metric_alarm" "import_failures" {
+  alarm_name          = "training-events-import-failures-not-empty"
+  namespace           = "AWS/SQS"
+  metric_name         = "ApproximateNumberOfMessagesVisible"
+  dimensions          = { QueueName = var.import_failures_name }
+  statistic           = "Maximum"
+  period              = 60
+  evaluation_periods  = 1
+  comparison_operator = "GreaterThanThreshold"
+  threshold           = 0
+  alarm_actions       = [aws_sns_topic.alerts.arn]
+  treat_missing_data  = "notBreaching"
+}
+
 # La Lambda plante (exception non attrapée, timeout).
 # Un message invalide ne compte PAS ici : il est signalé dans batchItemFailures,
 # l'invocation réussit. Celui-là, c'est l'alarme ingestion_dlq qui le verra.

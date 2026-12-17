@@ -41,6 +41,7 @@ module "monitoring" {
 
   events_dlq_name       = module.events.dlq_name
   ingestion_dlq_name    = module.ingestion.dlq_name
+  import_failures_name  = module.ingestion.import_failures_name
   process_function_name = module.processing.function_name
   pipe_name             = module.events.pipe_name
   state_machine_arn     = module.events.state_machine_arn
