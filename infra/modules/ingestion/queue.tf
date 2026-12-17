@@ -11,7 +11,7 @@ resource "aws_sqs_queue" "activities_dlq" {
 resource "aws_sqs_queue" "activities" {
   name                       = "training-events-activities"
   sqs_managed_sse_enabled    = true
-  visibility_timeout_seconds=60
+  visibility_timeout_seconds = 60
 
   redrive_policy = jsonencode({
     deadLetterTargetArn = aws_sqs_queue.activities_dlq.arn
