@@ -186,7 +186,7 @@ main ul:not(.steps) li { margin: 6px 0; }
     <li><span class="tag ok">Terminé</span><div><b>M2, traitement :</b> Lambda déclenchée par SQS, écriture idempotente dans DynamoDB, 4 tests réussis.</div></li>
     <li><span class="tag now">Prochain</span><div><b>M3, événements :</b> EventBridge, Step Functions, SNS.</div></li>
     <li><span class="tag">À venir</span><div><b>M4, observabilité et sécurité.</b></div></li>
-    <li><span class="tag">À venir</span><div><b>M5, CI/CD et README.</b></div></li>
+    <li><span class="tag now">En cours</span><div><b>M5, CI/CD et README.</b></div></li>
   </ul>
   <div class="note"><b>Pourquoi commencer si petit ?</b> Une Lambda qui dit « hello » traverse déjà toute la chaîne : code, packaging, droits, déploiement, observation, destruction. Tous les jalons suivants réutilisent cette boucle.</div>
 </section>
@@ -1622,15 +1622,51 @@ if (!("date" in data) || typeof data.date !== "string" || !ISO_DATE.test(data.da
   <div class="note"><b>Livraison ou traitement.</b> Si EventBridge n'arrive pas à <b>lancer</b> la Step Function : retry puis DLQ. Si elle démarre puis <b>échoue</b> : la livraison a réussi, rien en DLQ, c'est l'alarme <code>ExecutionsFailed</code> qui prévient. Et une erreur permanente ne se réessaie pas.</div>
 </section>
 
+<section id="m5">
+  <div class="eyebrow">M5 · Préparation</div>
+  <h2>Préparer le jalon M5</h2>
+  <p><b>Objectif :</b> plus aucun déploiement depuis ton PC. Chaque pull request est vérifiée automatiquement, et le déploiement passe par GitHub Actions, avec ton approbation, sans aucune clé AWS stockée.</p>
+  <pre><code>PR ──▶ CI : types, tests, build, fmt, validate, tflint, checkov ──▶ ✅ / ❌
+Bouton « Run workflow » ──▶ approbation (environnement dev) ──▶ OIDC ──▶ rôle AWS ──▶ plan / apply / destroy
+                                                                         état Terraform dans S3</code></pre>
+  <h3>Ce qu'on va construire</h3>
+  <div class="table-wrap"><table>
+    <tr><th>Partie</th><th>Contenu</th><th>Ce que tu pratiques</th></tr>
+    <tr><td>1. CI</td><td><code>.github/workflows/ci.yml</code> sur chaque PR, sans accès AWS</td><td>Syntaxe GitHub Actions : déclencheurs, jobs, étapes, cache</td></tr>
+    <tr><td>2. État distant</td><td>Bucket S3 versionné, chiffré, privé + <code>use_lockfile</code>, migration de l'état local</td><td>Backend Terraform, verrou, <code>-migrate-state</code></td></tr>
+    <tr><td>3. OIDC</td><td>Fournisseur d'identité GitHub + rôle dont la confiance est limitée au dépôt et à l'environnement <code>dev</code></td><td>Fédération, <code>AssumeRoleWithWebIdentity</code>, conditions <code>sub</code> / <code>aud</code></td></tr>
+    <tr><td>4. Déploiement</td><td><code>deploy.yml</code> manuel : plan, apply ou destroy, derrière l'environnement <code>dev</code> avec approbation</td><td>Environnements, secrets, permissions <code>id-token</code></td></tr>
+    <tr><td>5. README</td><td>Architecture, prérequis, déploiement, tests, coûts, choix techniques</td><td>Présenter le projet (utile pour les entretiens)</td></tr>
+    <tr><td>6. Les tests</td><td>PR cassée → CI rouge ; déploiement et destruction depuis Actions</td><td>Tester le pipeline lui-même</td></tr>
+  </table></div>
+  <h3>Décisions validées le 17/12</h3>
+  <div class="table-wrap"><table>
+    <tr><th>Sujet</th><th>Choix</th><th>Pourquoi</th></tr>
+    <tr><td>Périmètre</td><td>M5 complet : CI + déploiement OIDC</td><td>OIDC et pipeline reviennent en entretien et à la DVA.</td></tr>
+    <tr><td>Historique</td><td>Plan Terraform retiré de tout l'historique, push forcé</td><td>Il contenait l'email. Sauvegarde gardée hors du dépôt.</td></tr>
+    <tr><td>Déclenchement</td><td>Manuel (<code>workflow_dispatch</code>) + approbation, jamais d'apply automatique</td><td>On détruit après chaque session : rien ne doit tourner sans toi.</td></tr>
+    <tr><td>Verrou de l'état</td><td><code>use_lockfile = true</code>, sans DynamoDB</td><td>Natif depuis Terraform 1.10, une ressource de moins.</td></tr>
+    <tr><td>Email d'alerte</td><td>Secret GitHub lu en <code>TF_VAR_…</code></td><td>Jamais dans le dépôt.</td></tr>
+  </table></div>
+  <div class="note"><b>Un piège à anticiper.</b> Un rôle OIDC dont la confiance ne vérifie pas <code>sub</code> peut être pris par <b>n'importe quel</b> dépôt GitHub. C'est le « confused deputy » du M4, version CI.</div>
+  <h3>Les tests qui valideront M5</h3>
+  <ol>
+    <li>Une PR avec un fichier mal formaté fait échouer la CI ; corrigée, elle passe.</li>
+    <li><code>terraform plan</code> local et dans Actions lisent le même état S3.</li>
+    <li>Déploiement depuis Actions, puis les 4 tests AWS du M4 passent.</li>
+    <li>Destruction depuis Actions, vérifiée dans la console.</li>
+  </ol>
+</section>
+
 <section id="suite">
   <div class="eyebrow">Et après</div>
   <h2>La suite</h2>
   <ul class="steps">
-    <li><span class="tag now">Prochain</span><div>M5 : CI/CD et README. Le M4 est terminé (<a href="#m4-valider">étapes 3 à 7</a>).</div></li>
+    <li><span class="tag now">En cours</span><div>M5 : CI/CD et README, <a href="#m5">préparation</a>. Partie 1 : la CI.</div></li>
     <li><span class="tag">Fin février</span><div>Formation « Architecture sur AWS » avec passage de certification, probablement la SAA-C03. Puis M6 à M9 pour la mettre en pratique, et M10 à M12 pour Bedrock, le RAG et un agent.</div></li>
     <li><span class="tag">À faire</span><div>Tester l'import avec ton vrai export Strava.</div></li>
   </ul>
-  <footer>Dernière mise à jour : 16 décembre 2026. Ce carnet ne contient ni ID de compte, ni email, ni secret.</footer>
+  <footer>Dernière mise à jour : 17 décembre 2026. Ce carnet ne contient ni ID de compte, ni email, ni secret.</footer>
 </section>
 </main>
 </div>
