@@ -49,6 +49,8 @@ jobs:
           aws-region: eu-west-3
 
       - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_wrapper: false # sinon $(terraform output -raw …) récupère aussi des lignes de debug
       - run: terraform init -input=false -backend-config="bucket=${{ vars.TF_STATE_BUCKET }}" # secrets ou vars ?
 
       - if: inputs.action == 'plan'
@@ -57,3 +59,15 @@ jobs:
         run: terraform apply -input=false -auto-approve
       - if: inputs.action == 'destroy'
         run: terraform destroy -input=false -auto-approve
+
+      # Publier le front : sync (+ --delete) vers le bucket, puis vider le cache CloudFront
+      - if: inputs.action == 'apply'
+        name: Publier le front
+        run: |
+          BUCKET=$(terraform output -raw front_bucket)
+          DISTRIBUTION=$(terraform output -raw front_distribution_id)
+          npm ci --prefix ../frontend
+          npm run build --prefix ../frontend
+          aws s3 sync ../frontend/dist/frontend/browser "s3://$BUCKET" --delete
+          aws cloudfront create-invalidation --distribution-id "$DISTRIBUTION" --paths "/*"
+          echo "Site : $(terraform output -raw front_url)"
