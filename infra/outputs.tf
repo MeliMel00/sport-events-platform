@@ -17,3 +17,15 @@ output "imports_bucket" {
 output "activities_table" {
   value = module.processing.table_name
 }
+
+output "front_url" {
+  value = module.frontend.url
+}
+
+output "front_bucket" {
+  value = module.frontend.bucket_name
+}
+
+output "front_distribution_id" {
+  value = module.frontend.distribution_id
+}

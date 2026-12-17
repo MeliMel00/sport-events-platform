@@ -21,6 +21,22 @@ jobs:
       - run: npm ci # installe EXACTEMENT ce qu'il y a dans package-lock.json
       - run: npm run check # le script qui enchaîne types + tests + build
 
+  front:
+    name: Angular (build)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run build
+
   infra:
     name: Terraform (fmt, validate, tflint, checkov)
     runs-on: ubuntu-latest

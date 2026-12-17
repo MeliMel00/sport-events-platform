@@ -46,3 +46,7 @@ module "monitoring" {
   pipe_name             = module.events.pipe_name
   state_machine_arn     = module.events.state_machine_arn
 }
+
+module "frontend" {
+  source = "./modules/frontend"
+}
