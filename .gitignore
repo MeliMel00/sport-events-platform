@@ -9,3 +9,6 @@ node_modules/
 dist/
 *.tfvars
 tfplan
+
+# config locale du front (générée depuis terraform output front_config)
+frontend/public/config.json

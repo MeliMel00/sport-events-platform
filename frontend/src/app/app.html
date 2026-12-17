@@ -1,4 +1,35 @@
 <main>
-  <h1>Training Events</h1>
-  <p>Front servi par S3 + CloudFront (M6). Connexion Cognito et saisie d'activités : à venir.</p>
+  <header>
+    <h1>Training Events</h1>
+    @if (auth.user(); as user) {
+      <span class="who">{{ user.profile.email }}</span>
+      <button type="button" class="link" (click)="auth.logout()">Se déconnecter</button>
+    }
+  </header>
+
+  @if (auth.user()) {
+    <form (ngSubmit)="send()">
+      <h2>Nouvelle activité</h2>
+      <label>
+        Sport
+        <select name="sport" [(ngModel)]="sport">
+          @for (s of sports; track s) {
+            <option [value]="s">{{ s }}</option>
+          }
+        </select>
+      </label>
+      <label>
+        Date
+        <input type="datetime-local" name="date" [(ngModel)]="date" required />
+      </label>
+      <button type="submit" [disabled]="sending()">{{ sending() ? 'Envoi…' : 'Envoyer' }}</button>
+    </form>
+  } @else {
+    <p>Connecte-toi pour enregistrer une activité.</p>
+    <button type="button" (click)="auth.login()">Se connecter</button>
+  }
+
+  @if (status()) {
+    <p class="status">{{ status() }}</p>
+  }
 </main>

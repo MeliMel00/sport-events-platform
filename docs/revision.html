@@ -102,6 +102,7 @@ main ul:not(.steps) li { margin: 6px 0; }
     <li><a href="#m3"><span>M3</span>Événements</a></li>
     <li><a href="#m4"><span>M4</span>Observer et sécuriser</a></li>
     <li><a href="#m5"><span>M5</span>CI/CD</a></li>
+    <li><a href="#m6"><span>M6</span>Front : CloudFront, Cognito</a></li>
     <li><a href="#terraform"><span>TF</span>Terraform, les réflexes</a></li>
     <li><a href="#reflexes"><span>★</span>Les 12 réflexes</a></li>
     <li><a href="quiz.html"><span>?</span>Questionnaire →</a></li>
@@ -220,12 +221,67 @@ main ul:not(.steps) li { margin: 6px 0; }
   <details><summary>Clé d'accès dans un secret GitHub vs OIDC ?</summary><div class="answer">La clé est permanente : si elle fuit, accès illimité jusqu'à sa révocation. OIDC donne des droits temporaires (1 h ici), limités à un dépôt et un environnement, sans rien à stocker.</div></details>
 </section>
 
+<section id="m6">
+  <div class="eyebrow">M6 · Front</div>
+  <h2>S3 + CloudFront (OAC), Cognito, API protégée par JWT</h2>
+  <h3>Le parcours d'un visiteur</h3>
+  <ol>
+    <li>Il ouvre <code>https://xxxx.cloudfront.net</code>. <b>CloudFront</b> lit le site dans un <b>bucket S3 privé</b> (seul lui y a droit, grâce à l'<b>OAC</b>).</li>
+    <li>Il clique « Se connecter » : Angular l'envoie sur la <b>page de connexion de Cognito</b>. Notre code ne voit jamais le mot de passe.</li>
+    <li>Cognito le renvoie sur le site avec un <b>code à usage unique</b> dans l'URL. Angular échange ce code contre des <b>jetons</b> (JWT).</li>
+    <li>Angular appelle l'API avec <code>Authorization: Bearer &lt;jeton&gt;</code>. <b>API Gateway</b> vérifie le jeton avant d'envoyer dans SQS.</li>
+  </ol>
+  <h3>L'essentiel</h3>
+  <ul>
+    <li><b>OAC</b> (Origin Access Control) : CloudFront signe ses requêtes vers S3. La politique du bucket autorise le service <code>cloudfront.amazonaws.com</code> à faire <code>s3:GetObject</code>, <b>avec la condition</b> <code>AWS:SourceArn = ARN de notre distribution</code> (sinon : n'importe quelle distribution de n'importe quel compte, confused deputy comme en M4).</li>
+    <li>Dans <code>origin</code>, CloudFront veut l'<b>adresse</b> du bucket (<code>bucket_regional_domain_name</code>), pas son ARN. Un ARN identifie une ressource dans IAM ; ce n'est pas une adresse web.</li>
+    <li><b>SPA</b> : une URL inconnue (<code>/activites/42</code>) → S3 privé répond <b>403</b> → CloudFront renvoie <code>index.html</code> avec 200, Angular affiche la bonne page.</li>
+    <li><b>Publier</b> : <code>aws s3 sync … --delete</code> (seulement ce qui change, et supprime les vieux fichiers) puis <code>create-invalidation</code> (vider le cache, sinon les visiteurs gardent l'ancienne version).</li>
+    <li><b>Cognito, 3 pièces</b> : le <b>user pool</b> = l'annuaire (comptes, mots de passe, délivre les jetons) ; l'<b>app client</b> = une appli autorisée à demander des jetons (ici Angular) ; le <b>domaine</b> = la page de connexion hébergée.</li>
+    <li><b>App client d'un front : pas de secret</b> (<code>generate_secret = false</code>). Le code Angular est téléchargé par tout le monde : un secret dedans serait public. À la place : flux <code>"code"</code> + <b>PKCE</b>.</li>
+    <li><code>callback_urls</code> : la liste des adresses où Cognito a le droit de renvoyer l'utilisateur. Sinon un pirate ferait renvoyer le code sur son propre site.</li>
+    <li><code>allow_admin_create_user_only = true</code> : pas d'inscription publique, c'est l'admin qui crée les comptes.</li>
+    <li><b>CORS</b> : un navigateur refuse qu'une page d'une origine (cloudfront.net) appelle une autre origine (execute-api) <b>sauf si l'API l'autorise</b>. C'est une protection <b>du navigateur</b> : curl s'en moque.</li>
+  </ul>
+  <h3>Le jeton JWT, comme un billet de concert</h3>
+  <div class="table-wrap"><table>
+    <tr><th>Sur le billet</th><th>Dans le JWT</th><th>Chez nous</th><th>Dans Terraform</th></tr>
+    <tr><td>Qui l'a imprimé</td><td><b>issuer</b> (<code>iss</code>)</td><td>notre <b>user pool</b></td><td><code>issuer = var.jwt_issuer</code></td></tr>
+    <tr><td>Pour quel concert</td><td><b>audience</b> (<code>aud</code> / <code>client_id</code>)</td><td>notre <b>app client</b> Angular</td><td><code>audience = [var.jwt_audience]</code></td></tr>
+    <tr><td>Date limite</td><td><code>exp</code></td><td>1 h par défaut</td><td>(vérifié automatiquement)</td></tr>
+    <tr><td>Hologramme anti-faux</td><td>signature</td><td>clés publiques du user pool</td><td>(vérifiée automatiquement)</td></tr>
+  </table></div>
+  <p>Le videur (API Gateway, <code>authorization_type = "JWT"</code>) vérifie les 4 lignes. Un billet d'une autre billetterie ou d'un autre concert est refusé : <b>401</b>.</p>
+  <h3>Trois façons de protéger une route HTTP API</h3>
+  <div class="table-wrap"><table>
+    <tr><th><code>authorization_type</code></th><th>Qui appelle</th><th>Avec quoi</th></tr>
+    <tr><td><code>"NONE"</code></td><td>tout le monde</td><td>rien</td></tr>
+    <tr><td><code>"AWS_IAM"</code> (M4)</td><td>un script, un service AWS</td><td>requête <b>signée</b> avec des clés AWS (awscurl)</td></tr>
+    <tr><td><code>"JWT"</code> (M6)</td><td>un humain dans un navigateur</td><td>jeton Cognito dans <code>Authorization</code></td></tr>
+  </table></div>
+  <h3>Où suis-je ? Comment j'écris la référence ?</h3>
+  <div class="table-wrap"><table>
+    <tr><th>Je suis…</th><th>Je veux…</th><th>J'écris</th><th>Exemple</th></tr>
+    <tr><td>dans un module</td><td>une ressource du <b>même</b> module</td><td><code>type.nom.attribut</code></td><td><code>aws_apigatewayv2_authorizer.cognito.id</code></td></tr>
+    <tr><td>dans un module</td><td>une valeur venue de <b>l'extérieur</b></td><td><code>var.nom</code></td><td><code>var.jwt_issuer</code></td></tr>
+    <tr><td>dans <code>main.tf</code> (racine)</td><td>ce qui <b>sort</b> d'un module</td><td><code>module.nom.sortie</code></td><td><code>module.auth.client_id</code></td></tr>
+  </table></div>
+  <div class="trap"><b>Pièges.</b> Dans <code>main.tf</code>, <code>aws_cognito_user_pool_client.front.id</code> <b>ne marche pas</b> : la ressource est enfermée dans le module auth, la racine ne la voit pas. Il faut passer par son <code>output</code>. Et pour lier une ressource, on prend son <code>.id</code> (ou <code>.arn</code>), jamais son <code>.name</code> qui n'est qu'une étiquette.</div>
+  <h3>Questions</h3>
+  <details><summary>Pourquoi le bucket du site n'a-t-il pas de cycle de vie, alors que celui des imports en a un ?</summary><div class="answer">Un CSV importé ne sert plus une fois lu : on le jette après 30 jours. Les fichiers du site <b>sont</b> le site : s'ils expiraient, le site tomberait.</div></details>
+  <details><summary>On ouvre directement <code>https://bucket.s3…/index.html</code> : que se passe-t-il ?</summary><div class="answer">403. Le bucket est privé et seule notre distribution CloudFront (vérifiée par <code>AWS:SourceArn</code>) peut le lire.</div></details>
+  <details><summary>Pourquoi l'app client Angular n'a-t-elle pas de secret ?</summary><div class="answer">Tout ce qui est dans le code d'un front est lisible par n'importe quel visiteur. Un secret n'y resterait pas secret. Le flux « code » + PKCE protège l'échange sans secret.</div></details>
+  <details><summary>Issuer ou audience : lequel vérifie que le jeton vient de <i>notre</i> Cognito ?</summary><div class="answer">L'<b>issuer</b> (qui a imprimé le billet). L'audience vérifie qu'il a été fait pour <i>notre</i> app client (pour quel concert).</div></details>
+  <details><summary>L'appel marche avec curl mais le navigateur affiche une erreur CORS. Pourquoi ?</summary><div class="answer">CORS est appliqué par le navigateur, pas par l'API. Il faut que l'API autorise l'origine du site (<code>cors_configuration.allow_origins</code>) et l'en-tête <code>authorization</code>.</div></details>
+</section>
+
 <section id="terraform">
   <div class="eyebrow">Transversal</div>
   <h2>Terraform, les réflexes</h2>
   <div class="table-wrap"><table>
     <tr><th>Question</th><th>Réponse</th></tr>
     <tr><td>Référencer une ressource</td><td><code>type.nomTerraform.attribut</code>. Le nom Terraform est le 2e mot de la ligne <code>resource</code>, <b>jamais</b> ce qui suit <code>name =</code>.</td></tr>
+    <tr><td>Dans <code>main.tf</code></td><td>On est <b>hors</b> des modules : <code>module.nom.sortie</code>. Les ressources d’un module sont invisibles depuis la racine.</td></tr>
     <tr><td>Même module ou autre module ?</td><td>Même module : référence directe. Autre module : <code>output</code> dans le module qui <b>donne</b> → <code>main.tf</code> → <code>variable</code> dans celui qui <b>reçoit</b> (<code>var.x</code>).</td></tr>
     <tr><td>Versions</td><td>La racine verrouille (<code>~&gt; 6.0</code>), un module donne un minimum (<code>&gt;= 6.0</code>).</td></tr>
     <tr><td><code>data "aws_iam_policy_document"</code></td><td>Seulement un document : il faut une ressource (<code>aws_iam_role_policy</code>, politique de file…) pour l'attacher.</td></tr>
