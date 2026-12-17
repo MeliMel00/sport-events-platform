@@ -47,6 +47,12 @@ data "aws_iam_policy_document" "import_csv" {
     actions   = ["sqs:SendMessage"]
     resources = [aws_sqs_queue.activities.arn]
   }
+
+  # La destination en cas d'échec utilise le rôle d'exécution de la fonction
+  statement {
+    actions   = ["sqs:SendMessage"]
+    resources = [aws_sqs_queue.import_failures.arn]
+  }
 }
 
 module "import_csv" {
@@ -59,6 +65,28 @@ module "import_csv" {
 
   environment = {
     QUEUE_URL = aws_sqs_queue.activities.url
+  }
+}
+
+# S3 invoque la Lambda en ASYNCHRONE : sans destination, après 2 nouveaux essais
+# l'événement est jeté en silence (le CSV n'est jamais importé, personne n'est prévenu).
+resource "aws_sqs_queue" "import_failures" {
+  name                      = "training-events-import-failures"
+  message_retention_seconds = 1209600 # 14 jours, le maximum
+  sqs_managed_sse_enabled   = true
+}
+
+# Destination « en cas d'échec » plutôt qu'une DLQ classique : le message contient
+# l'événement S3 d'origine ET l'erreur (type, message), donc on sait quoi rejouer et pourquoi.
+resource "aws_lambda_function_event_invoke_config" "import_csv" {
+  function_name                = module.import_csv.function_name
+  maximum_retry_attempts       = 2    # valeur par défaut, écrite pour être explicite
+  maximum_event_age_in_seconds = 3600 # au-delà d'1 h, l'événement part aussi en échec
+
+  destination_config {
+    on_failure {
+      destination = aws_sqs_queue.import_failures.arn
+    }
   }
 }
 

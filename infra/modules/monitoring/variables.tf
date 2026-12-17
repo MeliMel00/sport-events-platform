@@ -8,6 +8,11 @@ variable "events_dlq_name" {
   description = "Nom de la DLQ du module events, à surveiller"
   type        = string
 }
+variable "import_failures_name" {
+  description = "File des échecs d'import_csv (destination asynchrone), à surveiller"
+  type        = string
+}
+
 variable "ingestion_dlq_name" {
   description = "Nom de la DLQ du module ingestion, à surveiller"
   type        = string

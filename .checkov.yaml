@@ -14,7 +14,7 @@ skip-check:
   - CKV_AWS_28    # PITR DynamoDB : table détruite à chaque session, rien à restaurer
   - CKV_AWS_144   # Réplication S3 inter-région : prévue au M9
   # Déjà couvert autrement
-  - CKV_AWS_116   # DLQ sur la Lambda : process_activity a sa DLQ sur la file SQS ; import_csv en aura une (M5)
+  - CKV_AWS_116   # DLQ sur la Lambda : process_activity a sa DLQ sur la file SQS ; import_csv a une destination en cas d'échec (plus riche qu'une DLQ)
   - CKV_AWS_26    # SNS chiffré : la clé gérée par AWS empêche EventBridge et CloudWatch de publier (emails perdus en silence), une clé client coûte 1 $/mois
   - CKV_AWS_18    # Journal d'accès S3 : demande un 2e bucket, lui-même à journaliser ; en entreprise, un bucket de logs central
   # Pas adapté au projet
