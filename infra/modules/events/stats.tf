@@ -1,10 +1,25 @@
+# L'historique des exécutions en échec (le préfixe vendedlogs évite une politique de ressource)
+resource "aws_cloudwatch_log_group" "stats" {
+  name              = "/aws/vendedlogs/states/training-events-weekly-stats"
+  retention_in_days = 7
+}
+
 resource "aws_sfn_state_machine" "weekly_stats" {
   name     = "training-events-weekly-stats"
   type     = "STANDARD"             # ① STANDARD ou EXPRESS ? (décisions du M3)
   role_arn = aws_iam_role.stats.arn # le rôle, écrit en 4c
 
+  # À la création, AWS vérifie que le rôle peut écrire les logs : la politique doit exister avant
+  depends_on = [aws_iam_role_policy.stats]
+
   tracing_configuration {
     enabled = true
+  }
+
+  logging_configuration {
+    log_destination        = "${aws_cloudwatch_log_group.stats.arn}:*" # le :* est imposé par AWS
+    include_execution_data = true                                      # données de l'activité, aucun secret
+    level                  = "ERROR"                                   # les échecs seulement : les réussites ne coûtent rien
   }
 
   definition = jsonencode({
@@ -86,6 +101,15 @@ data "aws_iam_policy_document" "stats" {
   }
   statement {
     actions   = ["xray:PutTraceSegments", "xray:PutTelemetryRecords", "xray:GetSamplingRules", "xray:GetSamplingTargets"]
+    resources = ["*"]
+  }
+  statement {
+    # Livraison des logs par Step Functions : AWS n'accepte pas d'ARN précis pour ces actions
+    actions = [
+      "logs:CreateLogDelivery", "logs:GetLogDelivery", "logs:UpdateLogDelivery",
+      "logs:DeleteLogDelivery", "logs:ListLogDeliveries",
+      "logs:PutResourcePolicy", "logs:DescribeResourcePolicies", "logs:DescribeLogGroups",
+    ]
     resources = ["*"]
   }
 }

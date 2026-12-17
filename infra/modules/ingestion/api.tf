@@ -58,7 +58,13 @@ resource "aws_apigatewayv2_route" "post_activities" {
   authorization_type = "AWS_IAM"
 }
 
-# La publication, avec une limite de débit
+# Une ligne JSON par requête reçue par l'API
+resource "aws_cloudwatch_log_group" "api_access" {
+  name              = "/aws/apigateway/training-events-http"
+  retention_in_days = 7
+}
+
+# La publication, avec une limite de débit et un journal d'accès
 resource "aws_apigatewayv2_stage" "default" {
   api_id      = aws_apigatewayv2_api.http.id
   name        = "$default"
@@ -67,5 +73,19 @@ resource "aws_apigatewayv2_stage" "default" {
   default_route_settings {
     throttling_rate_limit  = 5
     throttling_burst_limit = 10
+  }
+
+  access_log_settings {
+    destination_arn = aws_cloudwatch_log_group.api_access.arn
+    format = jsonencode({
+      requestId = "$context.requestId"
+      ip        = "$context.identity.sourceIp"
+      caller    = "$context.identity.caller" # qui a signé la requête (API en IAM)
+      method    = "$context.httpMethod"
+      path      = "$context.path"
+      status    = "$context.status"
+      latency   = "$context.responseLatency"
+      error     = "$context.error.message"
+    })
   }
 }

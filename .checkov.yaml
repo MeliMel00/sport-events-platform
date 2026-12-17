@@ -1,0 +1,23 @@
+# Règles checkov ignorées volontairement. Chaque ligne dit POURQUOI.
+# Projet de formation, objectif ~0 $, détruit après chaque session.
+framework:
+  - terraform
+skip-check:
+  # Coût
+  - CKV_AWS_117   # Lambda dans un VPC : sans NAT plus d'accès internet, NAT ~35 $/mois
+  - CKV_AWS_119   # DynamoDB avec clé KMS client : 1 $/mois, la clé gérée par AWS chiffre déjà
+  - CKV_AWS_145   # S3 avec clé KMS client : même raison, SSE-S3 suffit
+  - CKV_AWS_158   # Logs chiffrés par KMS client : même raison
+  - CKV_AWS_173   # Variables d'env Lambda chiffrées par KMS client : même raison, aucun secret dedans
+  - CKV_AWS_338   # Logs gardés 1 an : 7 jours suffisent en formation
+  # Résilience, vue au M9
+  - CKV_AWS_28    # PITR DynamoDB : table détruite à chaque session, rien à restaurer
+  - CKV_AWS_144   # Réplication S3 inter-région : prévue au M9
+  # Déjà couvert autrement
+  - CKV_AWS_116   # DLQ sur la Lambda : process_activity a sa DLQ sur la file SQS ; import_csv en aura une (M5)
+  - CKV_AWS_26    # SNS chiffré : la clé gérée par AWS empêche EventBridge et CloudWatch de publier (emails perdus en silence), une clé client coûte 1 $/mois
+  - CKV_AWS_18    # Journal d'accès S3 : demande un 2e bucket, lui-même à journaliser ; en entreprise, un bucket de logs central
+  # Pas adapté au projet
+  - CKV_AWS_272   # Signature du code Lambda : profil Signer + étape de signature en CI, trop lourd ici
+  - CKV_AWS_115   # Concurrence réservée : limite du compte à 10, entièrement non réservable
+  - CKV_AWS_21    # Versioning du bucket d'import : le CSV est une copie de l'export Strava, on le redépose
