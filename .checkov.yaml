@@ -21,3 +21,13 @@ skip-check:
   - CKV_AWS_272   # Signature du code Lambda : profil Signer + étape de signature en CI, trop lourd ici
   - CKV_AWS_115   # Concurrence réservée : limite du compte à 10, entièrement non réservable
   - CKV_AWS_21    # Versioning du bucket d'import : le CSV est une copie de l'export Strava, on le redépose
+  # --- M6 front (S3 + CloudFront) ---
+  - CKV_AWS_68 # WAF : au moins ~6 $/mois, hors budget d'un projet de formation
+  - CKV2_AWS_47 # règles WAF Log4j : pas de WAF (voir CKV_AWS_68)
+  - CKV_AWS_174 # TLS 1.2 minimum : impossible avec le certificat par défaut *.cloudfront.net (pas de domaine à nous)
+  - CKV2_AWS_42 # certificat personnalisé : demande un nom de domaine
+  - CKV_AWS_86 # journaux d'accès CloudFront : demandent un 2e bucket (même raison que CKV_AWS_18)
+  - CKV_AWS_310 # bascule d'origine : sujet du jalon M9 (résilience)
+  - CKV_AWS_374 # restriction géographique : le site doit rester accessible partout
+  - CKV2_AWS_61 # cycle de vie : les fichiers du site ne doivent jamais expirer (au contraire des CSV d'import)
+  - CKV2_AWS_62 # notifications S3 : personne ne réagit au dépôt d'un fichier du site
