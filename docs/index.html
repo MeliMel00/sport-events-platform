@@ -93,7 +93,7 @@ main ul:not(.steps) li { margin: 6px 0; }
 <div class="layout">
 <nav aria-label="Étapes">
   <div class="brand">Carnet de formation</div>
-  <div class="sub">AWS serverless · training-events</div>
+  <div class="sub">AWS serverless · training-events · <a href="revision.html">fiches de révision →</a></div>
   <ol id="toc">
     <li><a class="group-link" href="#carte"><span>·</span>Vue d'ensemble</a></li>
     <li class="nav-group"><a class="group-link" href="#part-m0"><span>M0</span>Le socle</a>
@@ -186,7 +186,7 @@ main ul:not(.steps) li { margin: 6px 0; }
     <li><span class="tag ok">Terminé</span><div><b>M2, traitement :</b> Lambda déclenchée par SQS, écriture idempotente dans DynamoDB, 4 tests réussis.</div></li>
     <li><span class="tag now">Prochain</span><div><b>M3, événements :</b> EventBridge, Step Functions, SNS.</div></li>
     <li><span class="tag">À venir</span><div><b>M4, observabilité et sécurité.</b></div></li>
-    <li><span class="tag now">En cours</span><div><b>M5, CI/CD et README.</b></div></li>
+    <li><span class="tag ok">Terminé</span><div><b>M5, CI/CD et README.</b></div></li>
   </ul>
   <div class="note"><b>Pourquoi commencer si petit ?</b> Une Lambda qui dit « hello » traverse déjà toute la chaîne : code, packaging, droits, déploiement, observation, destruction. Tous les jalons suivants réutilisent cette boucle.</div>
 </section>
@@ -1690,7 +1690,7 @@ Bouton « Run workflow » ──▶ approbation (environnement dev) ──▶ OI
   <div class="eyebrow">Et après</div>
   <h2>La suite</h2>
   <ul class="steps">
-    <li><span class="tag now">En cours</span><div>M5 : parties 1 à 4 faites (<a href="#m5-fait">bilan</a>). Reste : DLQ sur <code>import_csv</code> + alarme, puis le README.</div></li>
+    <li><span class="tag ok">Terminé</span><div>M5 : CI/CD (<a href="#m5-fait">bilan</a>), destination en cas d'échec pour <code>import_csv</code> + alarme, README. Réviser avec les <a href="revision.html">fiches</a>.</div></li>
     <li><span class="tag">Fin février</span><div>Formation « Architecture sur AWS » avec passage de certification, probablement la SAA-C03. Puis M6 à M9 pour la mettre en pratique, et M10 à M12 pour Bedrock, le RAG et un agent.</div></li>
     <li><span class="tag">À faire</span><div>Tester l'import avec ton vrai export Strava.</div></li>
   </ul>
