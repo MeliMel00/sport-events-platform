@@ -115,7 +115,7 @@ main ul:not(.steps) li { margin: 6px 0; }
 
 <main style="max-width: 820px; margin: 0 auto;">
 <section>
-  <div class="eyebrow">training-events · M0 à M5 · <a href="revision.html">← fiches</a> · <a href="index.html">carnet</a></div>
+  <div class="eyebrow">training-events · M0 à M6 · <a href="revision.html">← fiches</a> · <a href="index.html">carnet</a></div>
   <h1>Questionnaire</h1>
   <p class="lead">Une question à la fois, l'explication juste après. Les questions et les réponses sont mélangées à chaque partie.</p>
   <div class="quiz-bar" id="filters"></div>
@@ -204,6 +204,28 @@ const Q = [
   { m: "M5", q: "import_csv est invoquée par S3. Où mettre le filet de sécurité en cas d'échec ?",
     a: ["Sur la Lambda : destination en cas d'échec (ou DLQ de la fonction)", "Sur la file SQS des activités", "Sur le bucket S3", "Inutile, S3 réessaie"],
     w: "Déclenchement par une file → DLQ sur la file. Déclenchement asynchrone → sur la Lambda. La destination garde l'événement ET l'erreur." },
+  // M6
+  { m: "M6", q: "Le site est dans un bucket S3 privé derrière CloudFront. Comment le bucket sait-il que c'est NOTRE distribution qui lit ?",
+    a: ["Politique du bucket pour cloudfront.amazonaws.com avec la condition AWS:SourceArn = ARN de la distribution", "Le bucket est public en lecture", "Le rôle IAM de CloudFront", "La condition aws:SecureTransport"],
+    w: "OAC : CloudFront signe ses requêtes. La politique autorise le service CloudFront, et AWS:SourceArn la limite à notre distribution (sinon : confused deputy, n'importe quelle distribution pourrait lire)." },
+  { m: "M6", q: "Après un déploiement, les visiteurs voient encore l'ancienne version du site. Que manque-t-il ?",
+    a: ["Une invalidation CloudFront (create-invalidation)", "Un aws s3 cp au lieu de sync", "Le versioning du bucket", "Un redémarrage de la distribution"],
+    w: "CloudFront garde les fichiers en cache. L'invalidation les force à être relus dans S3. sync --delete, lui, met le bucket à jour." },
+  { m: "M6", q: "Pourquoi l'app client Cognito du front Angular n'a-t-elle pas de secret ?",
+    a: ["Le code du front est téléchargé par chaque visiteur : le secret serait public", "Cognito n'accepte pas de secret", "Le secret ralentit la connexion", "Le secret est mis dans config.json"],
+    w: "Tout ce qui est dans un front est lisible. À la place : flux « code » + PKCE, prévu pour les applis sans secret." },
+  { m: "M6", q: "Flux OAuth « code » ou « implicit » pour un site web ?",
+    a: ["code : l'URL ne contient qu'un code à usage unique, échangé ensuite contre les jetons", "implicit : plus simple, le jeton arrive directement dans l'URL", "Les deux sont équivalents", "Aucun, on envoie le mot de passe à l'API"],
+    w: "En implicit, le jeton passe dans l'URL (historique, journaux, Referer) : il peut fuiter. Le code seul ne vaut rien sans l'échange." },
+  { m: "M6", q: "Dans un authorizer JWT, que vérifie l'« issuer » ?",
+    a: ["Que le jeton a été fabriqué par NOTRE user pool", "Que le jeton est destiné à notre app client", "Que l'utilisateur a confirmé son e-mail", "Que la requête vient du site"],
+    w: "Issuer = qui a imprimé le billet (le user pool). Audience = pour quel concert (l'app client). Les deux sont vérifiés, plus l'expiration et la signature." },
+  { m: "M6", q: "Dans infra/main.tf, comment passer l'identifiant de l'app client Cognito au module ingestion ?",
+    a: ["module.auth.client_id", "aws_cognito_user_pool_client.front.id", "var.client_id", "auth.client_id"],
+    w: "À la racine, on est hors des modules : on lit leurs sorties avec module.nom.sortie. Les ressources d'un module sont invisibles de l'extérieur." },
+  { m: "M6", q: "L'appel à l'API marche avec curl, mais le navigateur affiche une erreur CORS. Pourquoi ?",
+    a: ["CORS est appliqué par le navigateur : l'API doit autoriser l'origine du site", "Le jeton JWT est expiré", "curl contourne l'authorizer", "CloudFront bloque l'API"],
+    w: "Le navigateur envoie d'abord une requête OPTIONS (preflight). Sans allow-origin pour le site (cors_configuration), il bloque. curl ne fait pas ce contrôle." },
   // Terraform
   { m: "TF", q: "resource \"aws_cloudwatch_log_group\" \"stats\" { name = \"/aws/vendedlogs/states/weekly\" }. Comment référencer son ARN ?",
     a: ["aws_cloudwatch_log_group.stats.arn", "aws_cloudwatch_log_group./aws/vendedlogs/states/weekly.arn", "stats.arn", "aws_cloudwatch_log_group.this.arn"],
@@ -219,7 +241,7 @@ const Q = [
     w: "Sans -check, fmt corrige en silence et la CI serait toujours verte. validate vérifie les références, checkov la sécurité." },
 ];
 
-const groups = ["Tous", "M0", "M1", "M2", "M3", "M4", "M5", "TF"];
+const groups = ["Tous", "M0", "M1", "M2", "M3", "M4", "M5", "M6", "TF"];
 let filter = "Tous", deck = [], i = 0, score = 0, missed = [];
 const $ = (id) => document.getElementById(id);
 const shuffle = (arr) => { const a = arr.slice(); for (let k = a.length - 1; k > 0; k--) { const j = Math.floor(Math.random() * (k + 1)); [a[k], a[j]] = [a[j], a[k]]; } return a; };

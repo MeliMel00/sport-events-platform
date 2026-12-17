@@ -184,9 +184,10 @@ main ul:not(.steps) li { margin: 6px 0; }
     <li><span class="tag ok">Terminé</span><div><b>M0, socle :</b> Lambda déployée, testée et détruite, questions validées.</div></li>
     <li><span class="tag ok">Terminé</span><div><b>M1, ingestion :</b> API Gateway, SQS, DLQ, import CSV depuis S3, testé avec un CSV d'exemple.</div></li>
     <li><span class="tag ok">Terminé</span><div><b>M2, traitement :</b> Lambda déclenchée par SQS, écriture idempotente dans DynamoDB, 4 tests réussis.</div></li>
-    <li><span class="tag now">Prochain</span><div><b>M3, événements :</b> EventBridge, Step Functions, SNS.</div></li>
-    <li><span class="tag">À venir</span><div><b>M4, observabilité et sécurité.</b></div></li>
+    <li><span class="tag ok">Terminé</span><div><b>M3, événements :</b> EventBridge, Step Functions, SNS.</div></li>
+    <li><span class="tag ok">Terminé</span><div><b>M4, observabilité et sécurité.</b></div></li>
     <li><span class="tag ok">Terminé</span><div><b>M5, CI/CD et README.</b></div></li>
+    <li><span class="tag ok">Terminé</span><div><b>M6, front :</b> Angular sur S3 + CloudFront (OAC), connexion Cognito, API protégée par JWT.</div></li>
   </ul>
   <div class="note"><b>Pourquoi commencer si petit ?</b> Une Lambda qui dit « hello » traverse déjà toute la chaîne : code, packaging, droits, déploiement, observation, destruction. Tous les jalons suivants réutilisent cette boucle.</div>
 </section>
@@ -1686,15 +1687,45 @@ Bouton « Run workflow » ──▶ approbation (environnement dev) ──▶ OI
   </table></div>
 </section>
 
+<section id="m6-fait">
+  <div class="eyebrow">M6 · 17 décembre</div>
+  <h2>Front Angular, CloudFront, Cognito</h2>
+  <p>Décisions : Cognito inclus dans le jalon, front en Angular 22. Résumé des notions dans la <a href="revision.html#m6">fiche M6</a>.</p>
+  <div class="table-wrap"><table>
+    <tr><th>Partie</th><th>Ce qui a été fait</th><th>À retenir</th></tr>
+    <tr><td>1. S3 + CloudFront</td><td>Module <code>frontend</code> : bucket privé, OAC, politique du bucket pour <code>cloudfront.amazonaws.com</code> avec <code>AWS:SourceArn</code>, HTTPS forcé, SPA (403 → <code>index.html</code>), en-têtes de sécurité (HSTS…)</td><td>CloudFront veut l'<b>adresse</b> du bucket, pas son ARN. Lier une ressource : <code>.id</code> ou <code>.arn</code>, jamais <code>.name</code></td></tr>
+    <tr><td>2. Publication</td><td>Après l'apply : build Angular, <code>config.json</code> tiré de <code>terraform output</code>, <code>s3 sync --delete</code>, invalidation. Job Angular en CI</td><td><code>terraform_wrapper: false</code>, sinon <code>$(terraform output -raw)</code> récupère du debug</td></tr>
+    <tr><td>3. Cognito + JWT</td><td>Module <code>auth</code> : user pool (comptes créés par l'admin), page de connexion hébergée, app client sans secret, flux <code>code</code> + PKCE. API : authorizer JWT (issuer + audience) à la place d'<code>AWS_IAM</code>, CORS limité au site</td><td>Issuer = qui a imprimé le billet, audience = pour quel concert. Dans <code>main.tf</code> : <code>module.nom.sortie</code></td></tr>
+  </table></div>
+  <h3>Tests</h3>
+  <div class="table-wrap"><table>
+    <tr><th>Test</th><th>Résultat</th></tr>
+    <tr><td>Site via CloudFront / bucket en direct</td><td>✅ 200 / 403</td></tr>
+    <tr><td><code>http://</code>, route Angular inconnue, en-têtes</td><td>✅ 301 vers https, 200, HSTS + <code>X-Frame-Options: DENY</code></td></tr>
+    <tr><td>API sans jeton / faux jeton</td><td>✅ 401 / 401</td></tr>
+    <tr><td>CORS depuis le site / depuis une autre origine</td><td>✅ autorisé / pas d'en-tête <code>allow-origin</code></td></tr>
+    <tr><td>Connexion dans le navigateur puis envoi d'une activité</td><td>✅ DynamoDB, Step Function SUCCEEDED</td></tr>
+  </table></div>
+  <h3>Les erreurs utiles</h3>
+  <ul>
+    <li>Condition de la politique du bucket sur l'ARN du bucket au lieu de celui de la distribution.</li>
+    <li><code>"sigv4"</code> au lieu du lien vers l'OAC, <code>.name</code> au lieu de <code>.id</code> pour l'authorizer.</li>
+    <li>Flux <code>implicit</code> au lieu de <code>code</code> : le jeton finirait dans l'URL.</li>
+    <li>Branchement des modules (9 et 10) : réussi du premier coup 💪</li>
+  </ul>
+</section>
+
 <section id="suite">
   <div class="eyebrow">Et après</div>
   <h2>La suite</h2>
   <ul class="steps">
     <li><span class="tag ok">Terminé</span><div>M5 : CI/CD (<a href="#m5-fait">bilan</a>), destination en cas d'échec pour <code>import_csv</code> + alarme, README. Réviser avec les <a href="revision.html">fiches</a>.</div></li>
-    <li><span class="tag">Fin février</span><div>Formation « Architecture sur AWS » avec passage de certification, probablement la SAA-C03. Puis M6 à M9 pour la mettre en pratique, et M10 à M12 pour Bedrock, le RAG et un agent.</div></li>
+    <li><span class="tag ok">Terminé</span><div>M6 : front Angular, CloudFront + OAC, Cognito, JWT (<a href="#m6-fait">bilan</a>, <a href="revision.html#m6">fiche</a>).</div></li>
+    <li><span class="tag now">Prochain</span><div>M7 : VPC sur 2 zones sans NAT, points de terminaison de passerelle. Puis M8 (ALB, ECS), M9 (résilience), M10 à M12 (Bedrock, RAG, agent).</div></li>
+    <li><span class="tag">Fin février</span><div>Formation « Architecture sur AWS » avec passage de certification, probablement la SAA-C03.</div></li>
     <li><span class="tag">À faire</span><div>Tester l'import avec ton vrai export Strava.</div></li>
   </ul>
-  <footer>Dernière mise à jour : 17 décembre 2026. Ce carnet ne contient ni ID de compte, ni email, ni secret.</footer>
+  <footer>Dernière mise à jour : 17 décembre 2026 (M6). Ce carnet ne contient ni ID de compte, ni email, ni secret.</footer>
 </section>
 </main>
 </div>

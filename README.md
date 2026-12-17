@@ -1,13 +1,15 @@
 # training-events
 
-Pipeline **serverless et événementiel** sur AWS qui ingère mes activités sportives (API ou export Strava en CSV), les enregistre sans doublon, publie un événement par nouvelle activité, envoie un email lisible et tient des statistiques hebdomadaires par sport.
+Pipeline **serverless et événementiel** sur AWS, avec un front **Angular**, qui ingère mes activités sportives (API ou export Strava en CSV), les enregistre sans doublon, publie un événement par nouvelle activité, envoie un email lisible et tient des statistiques hebdomadaires par sport.
 
 Infrastructure en **Terraform** (modules par étape), code en **TypeScript sur Node.js 24**, déploiement par **GitHub Actions avec OIDC** (aucune clé AWS stockée). Région `eu-west-3`, coût visé : ~0 $.
 
 ## Architecture
 
 ```
-                 (SigV4 / IAM)
+Angular (S3 privé + CloudFront, OAC)
+   │ connexion Cognito (code + PKCE)
+   ▼          (jeton JWT)
 POST /activities ──▶ API Gateway HTTP ──┐
                                         ├──▶ SQS activities ──▶ Lambda process_activity ──▶ DynamoDB
 CSV Strava ──▶ S3 ──▶ Lambda import_csv ┘        │ (DLQ)         (validation, écriture        │
@@ -30,7 +32,9 @@ Toutes les DLQ, erreurs Lambda, échecs du Pipe et de la Step Function ──▶
 
 | Étape (module) | Services | Rôle |
 | --- | --- | --- |
-| `ingestion` | API Gateway HTTP, SQS, S3, Lambda | Recevoir une activité (API signée) ou un CSV, tout mettre dans une file |
+| `frontend` | S3, CloudFront | Servir le site Angular (bucket privé, OAC, HTTPS, en-têtes de sécurité) |
+| `auth` | Cognito | Comptes, page de connexion hébergée, jetons JWT |
+| `ingestion` | API Gateway HTTP, SQS, S3, Lambda | Recevoir une activité (API protégée par JWT) ou un CSV, tout mettre dans une file |
 | `processing` | Lambda, DynamoDB | Valider et enregistrer chaque activité une seule fois |
 | `events` | DynamoDB Streams, EventBridge Pipes, EventBridge, SNS, Step Functions | Publier « nouvelle activité », notifier, calculer les stats |
 | `monitoring` | CloudWatch, SNS | Alarmes et topic d'alertes |
@@ -47,7 +51,8 @@ Toutes les DLQ, erreurs Lambda, échecs du Pipe et de la Step Function ──▶
 | Boucle récursive | Filtre du Pipe : INSERT d'activités seulement, pas les lignes `stats#` | La Step Function écrit dans la table qu'écoute le Pipe |
 | Stats | Step Functions Standard en **JSONata**, appel direct à DynamoDB | Aucune Lambda à maintenir ; compteur idempotent (ensemble d'IDs) |
 | Validation | À la frontière, date ISO 8601 stricte | Une donnée invalide part en DLQ au lieu de casser plus loin |
-| Authentification | API en autorisation **IAM** (SigV4) | Gratuit, sans service supplémentaire |
+| Authentification | **Cognito** + authorizer **JWT** sur l'API ; flux `code` + PKCE, app client sans secret | Le front ne voit jamais le mot de passe ; API Gateway vérifie le jeton sans Lambda |
+| Front | Angular sur **S3 privé + CloudFront (OAC)**, config lue dans `config.json` au démarrage | Aucun bucket public, rien de codé en dur, cache mondial et HTTPS gratuits |
 | Chiffrement | Clés gérées par AWS / SQS, pas de clé KMS client | 1 $/mois par clé évité ; SNS non chiffré car une clé gérée par AWS empêcherait EventBridge et CloudWatch de publier |
 
 ## Fiabilité : rien ne se perd en silence
@@ -63,6 +68,8 @@ Toutes les DLQ, erreurs Lambda, échecs du Pipe et de la Step Function ──▶
 ## Sécurité
 
 - Rôle IAM **par fonction**, limité à ses ressources ; conditions `aws:SourceArn` / `aws:SourceAccount` contre le *confused deputy*
+- Site servi par CloudFront seulement (OAC + `AWS:SourceArn`), HTTPS forcé, HSTS et `X-Frame-Options`
+- API : jeton Cognito vérifié (émetteur, audience, signature, expiration), CORS limité au site, comptes créés par l'admin uniquement
 - Bucket d'import privé, **HTTPS obligatoire** (`aws:SecureTransport`), CSV supprimés après 30 jours
 - GitHub → AWS par **OIDC** : jeton court, rôle limité à ce dépôt et à l'environnement `dev` (`sub` au format immuable contre le *repojacking*)
 - Email et identifiants hors du dépôt (`terraform.tfvars` ignoré, secrets GitHub)
@@ -78,8 +85,8 @@ Toutes les DLQ, erreurs Lambda, échecs du Pipe et de la Step Function ──▶
 
 | Workflow | Quand | Ce qu'il fait |
 | --- | --- | --- |
-| [`ci.yml`](.github/workflows/ci.yml) | Chaque pull request | Types, tests, build ; `terraform fmt -check`, `validate`, tflint, checkov. Sans accès AWS |
-| [`deploy.yml`](.github/workflows/deploy.yml) | À la main (`workflow_dispatch`) | `plan`, `apply` ou `destroy` ; rôle endossé par OIDC ; confirmation tapée pour `apply` / `destroy` |
+| [`ci.yml`](.github/workflows/ci.yml) | Chaque pull request | Types, tests, build, build Angular ; `terraform fmt -check`, `validate`, tflint, checkov. Sans accès AWS |
+| [`deploy.yml`](.github/workflows/deploy.yml) | À la main (`workflow_dispatch`) | `plan`, `apply` ou `destroy` ; rôle endossé par OIDC ; après l'apply, publication du front (`s3 sync`, invalidation) ; confirmation tapée pour `apply` / `destroy` |
 
 L'état Terraform est dans un bucket S3 (versionné, chiffré, verrou natif `use_lockfile`), partagé entre le poste et GitHub Actions. Le bucket d'état et le rôle OIDC sont créés **hors** du projet : un `destroy` ne doit jamais les emporter.
 
@@ -110,13 +117,12 @@ Après chaque `apply`, confirmer l'abonnement SNS reçu par email.
 ```bash
 npm test                                                     # tests locaux, sans AWS
 API=$(terraform -chdir=infra output -raw api_url)
-curl -i -X POST "${API}activities" -d @samples/activity.json # 403 : requête non signée
-uvx awscurl --service execute-api --region eu-west-3 \
-  -X POST "${API}activities" -d @samples/activity.json      # 200 : enregistrée, email reçu
+curl -i -X POST "${API}activities" -d @samples/activity.json # 401 : pas de jeton
+terraform -chdir=infra output -raw front_url                 # se connecter, envoyer une activité
 aws s3 cp samples/activities.csv "s3://$(terraform -chdir=infra output -raw imports_bucket)/"
 ```
 
-Scénarios vérifiés sur AWS : doublon ignoré, message invalide → DLQ → alarme, CSV invalide → file d'échecs → alarme, Step Function cassée → alarme, HTTP refusé sur le bucket, déploiement et destruction complets depuis GitHub.
+Scénarios vérifiés sur AWS : connexion Cognito puis activité enregistrée depuis le site, 401 sans jeton, bucket du site en direct 403, CORS refusé aux autres origines, doublon ignoré, message invalide → DLQ → alarme, CSV invalide → file d'échecs → alarme, Step Function cassée → alarme, HTTP refusé sur le bucket, déploiement et destruction complets depuis GitHub.
 
 ## Coûts
 
@@ -128,6 +134,7 @@ Tout est à la demande, sans NAT, sans clé KMS client, sans IP publique : quelq
 | --- | --- |
 | `infra/main.tf` | Branche les étapes entre elles |
 | `infra/modules/<étape>/` | Une étape du pipeline par module |
+| `frontend/` | Application Angular |
 | `src/<fonction>/handler.ts` | Code de chaque Lambda (SDK v3 fourni par le runtime) |
 | `dist/` | Build esbuild zippé par Terraform (non versionné) |
 | `tests/` | Tests `node --test`, sans AWS |
@@ -136,4 +143,4 @@ Tout est à la demande, sans NAT, sans clé KMS client, sans IP publique : quelq
 
 ## Feuille de route
 
-M0 à M5 faits (socle, ingestion, traitement, événements, observabilité et sécurité, CI/CD). Ensuite : front statique S3 + CloudFront + Cognito, réseau VPC, résilience (PITR, sauvegardes, réplication), puis Bedrock (résumé coach de la semaine), RAG et agent.
+M0 à M6 faits (socle, ingestion, traitement, événements, observabilité et sécurité, CI/CD, front + Cognito). Ensuite : réseau VPC, résilience (PITR, sauvegardes, réplication), puis Bedrock (résumé coach de la semaine), RAG et agent.
