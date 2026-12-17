@@ -34,6 +34,27 @@ resource "aws_iam_role_policy" "api_to_sqs" {
 resource "aws_apigatewayv2_api" "http" {
   name          = "training-events"
   protocol_type = "HTTP"
+
+  # CORS : le navigateur refuse qu'une page de https://xxxx.cloudfront.net appelle une autre adresse
+  # (l'API) sauf si l'API dit explicitement "cette origine a le droit".
+  cors_configuration {
+    allow_origins = [var.front_url, "http://localhost:4200"]
+    allow_methods = ["POST"]
+    allow_headers = ["authorization", "content-type"]
+    max_age       = 3600
+  }
+}
+
+resource "aws_apigatewayv2_authorizer" "cognito" {
+  api_id           = aws_apigatewayv2_api.http.id
+  name             = "cognito"
+  authorizer_type  = "JWT"
+  identity_sources = ["$request.header.Authorization"] # où trouver le jeton dans la requête
+
+  jwt_configuration {
+    issuer   = var.jwt_issuer     # QUI a fabriqué le jeton (notre user pool, pas un autre)
+    audience = [var.jwt_audience] # POUR QUI il a été fabriqué (notre app client)
+  }
 }
 
 # Le coursier : envoie le corps de la requête dans SQS
@@ -55,7 +76,8 @@ resource "aws_apigatewayv2_route" "post_activities" {
   api_id             = aws_apigatewayv2_api.http.id
   route_key          = "POST /activities"
   target             = "integrations/${aws_apigatewayv2_integration.sqs.id}"
-  authorization_type = "AWS_IAM"
+  authorization_type = "JWT"
+  authorizer_id      = aws_apigatewayv2_authorizer.cognito.id
 }
 
 # Une ligne JSON par requête reçue par l'API
@@ -80,7 +102,7 @@ resource "aws_apigatewayv2_stage" "default" {
     format = jsonencode({
       requestId = "$context.requestId"
       ip        = "$context.identity.sourceIp"
-      caller    = "$context.identity.caller" # qui a signé la requête (API en IAM)
+      user      = "$context.authorizer.claims.email" # qui est connecté (jeton Cognito)
       method    = "$context.httpMethod"
       path      = "$context.path"
       status    = "$context.status"

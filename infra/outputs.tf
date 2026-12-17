@@ -29,3 +29,17 @@ output "front_bucket" {
 output "front_distribution_id" {
   value = module.frontend.distribution_id
 }
+
+# Configuration lue par Angular au démarrage (déposée en config.json à côté du site)
+output "front_config" {
+  value = {
+    apiUrl      = module.ingestion.api_url
+    authority   = module.auth.issuer
+    clientId    = module.auth.client_id
+    loginDomain = module.auth.login_domain
+  }
+}
+
+output "user_pool_id" {
+  value = module.auth.user_pool_id
+}

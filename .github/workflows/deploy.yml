@@ -68,6 +68,7 @@ jobs:
           DISTRIBUTION=$(terraform output -raw front_distribution_id)
           npm ci --prefix ../frontend
           npm run build --prefix ../frontend
+          terraform output -json front_config > ../frontend/dist/frontend/browser/config.json # API + Cognito, lus par Angular au démarrage
           aws s3 sync ../frontend/dist/frontend/browser "s3://$BUCKET" --delete
           aws cloudfront create-invalidation --distribution-id "$DISTRIBUTION" --paths "/*"
           echo "Site : $(terraform output -raw front_url)"

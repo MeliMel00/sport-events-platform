@@ -13,6 +13,10 @@ module "ingestion" {
   source = "./modules/ingestion"
 
   src_dir = local.src_dir
+
+  front_url    = module.frontend.url
+  jwt_issuer   = module.auth.issuer
+  jwt_audience = module.auth.client_id
 }
 
 module "processing" {
@@ -49,4 +53,11 @@ module "monitoring" {
 
 module "frontend" {
   source = "./modules/frontend"
+}
+
+# Le front d'abord (son URL), puis Cognito (qui renvoie vers cette URL), puis l'API (qui vérifie les jetons)
+module "auth" {
+  source = "./modules/auth"
+
+  front_url = module.frontend.url
 }
