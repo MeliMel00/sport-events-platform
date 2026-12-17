@@ -1715,13 +1715,52 @@ Bouton « Run workflow » ──▶ approbation (environnement dev) ──▶ OI
   </ul>
 </section>
 
+<section id="m7">
+  <div class="eyebrow">M7 · Préparation · pour le 18 décembre</div>
+  <h2>Préparer le jalon M7 : le réseau</h2>
+  <p><b>Objectif :</b> construire un VPC propre sur 2 zones de disponibilité, sans NAT, et y faire entrer <code>process_activity</code>. Elle doit continuer à écrire dans DynamoDB <b>sans jamais passer par Internet</b>. C'est le domaine le plus lourd de la SAA : sous-réseaux, tables de routage, security groups, NACL, endpoints.</p>
+  <pre><code>VPC 10.0.0.0/16 (eu-west-3)
+├── zone a : public 10.0.0.0/24   privé 10.0.10.0/24 ◀── Lambda process_activity (ENI)
+├── zone b : public 10.0.1.0/24   privé 10.0.11.0/24 ◀── Lambda process_activity (ENI)
+├── Internet Gateway ──▶ routes des sous-réseaux publics seulement (prêt pour l'ALB du M8)
+└── Gateway endpoints S3 + DynamoDB ──▶ routes des sous-réseaux privés (gratuits)
+SQS ──▶ service Lambda (hors VPC) ──▶ invoque la fonction dans le VPC ──▶ endpoint ──▶ DynamoDB</code></pre>
+  <h3>Ce qu'on va construire</h3>
+  <div class="table-wrap"><table>
+    <tr><th>Partie</th><th>Contenu</th><th>Ce que tu pratiques</th></tr>
+    <tr><td>1. Le VPC</td><td>Module <code>network</code> : VPC, 4 sous-réseaux sur 2 zones, Internet Gateway, tables de routage</td><td>Découpage CIDR, public vs privé (= la route vers l'IGW), <code>for_each</code></td></tr>
+    <tr><td>2. Les endpoints</td><td>Gateway endpoints S3 et DynamoDB, avec une politique d'endpoint limitée à nos ressources</td><td>Gateway (gratuit, route) vs Interface (payant, ENI + DNS)</td></tr>
+    <tr><td>3. La Lambda dans le VPC</td><td><code>vpc_config</code> sur <code>process_activity</code>, security group, droits ENI</td><td>Security group (stateful) vs NACL (stateless), sortie limitée à la liste de préfixes DynamoDB</td></tr>
+    <tr><td>4. Casser pour comprendre</td><td>Retirer la route de l'endpoint → timeout → DLQ → alarme ; la remettre → tout repart</td><td>Diagnostiquer un problème réseau avec les logs et les métriques</td></tr>
+    <tr><td>5. Bilan</td><td>Fiche M7, questions SAA réseau, carnet, Notion</td><td>Réviser</td></tr>
+  </table></div>
+  <h3>Décisions à valider demain matin</h3>
+  <div class="table-wrap"><table>
+    <tr><th>Sujet</th><th>Proposition</th><th>Pourquoi</th></tr>
+    <tr><td>Qui entre dans le VPC</td><td><code>process_activity</code> seulement</td><td>C'est elle qui écrit dans DynamoDB : l'endpoint a un vrai rôle. <code>import_csv</code> reste dehors (comparaison).</td></tr>
+    <tr><td>Sous-réseaux publics</td><td>Oui, avec IGW, mais vides pour l'instant</td><td>Gratuits, et prêts pour l'ALB du M8.</td></tr>
+    <tr><td>NAT Gateway</td><td><b>Non</b></td><td>~35 $/mois. Les endpoints Gateway suffisent pour S3 et DynamoDB.</td></tr>
+    <tr><td>X-Ray depuis le VPC</td><td>On observe ce qui se passe sans endpoint, puis on décide</td><td>Un endpoint Interface coûte ~0,01 $/h par zone : acceptable le temps d'un test, pas en permanence.</td></tr>
+    <tr><td>VPC Flow Logs</td><td>Vers S3, le temps de la séance</td><td>Voir les paquets acceptés / refusés ; S3 est bien moins cher que CloudWatch.</td></tr>
+  </table></div>
+  <div class="note"><b>Deux pièges à anticiper.</b> 1. Une Lambda dans un sous-réseau privé <b>n'a plus Internet</b> : tout service AWS sans endpoint (SQS appelé depuis le code, SNS, X-Ray…) part en timeout. 2. Au <code>destroy</code>, AWS met parfois <b>20 minutes ou plus</b> à libérer les ENI de la Lambda : le sous-réseau et le security group attendent. C'est normal, il ne faut pas interrompre.</div>
+  <h3>Les tests qui valideront M7</h3>
+  <ol>
+    <li>Activité envoyée depuis le site → enregistrée dans DynamoDB, avec la Lambda <b>dans le VPC</b>.</li>
+    <li>Route de l'endpoint DynamoDB retirée → timeout → DLQ → alarme. Remise → tout repart.</li>
+    <li>Flow Logs : on retrouve le trafic de la Lambda vers DynamoDB.</li>
+    <li>Aucune IP publique, aucun NAT : coût du VPC = 0 $.</li>
+  </ol>
+  <p>À relire avant : la fiche <a href="revision.html#m2">M2</a> (SQS → Lambda) et le tableau « Où suis-je ? » de la fiche <a href="revision.html#m6">M6</a>.</p>
+</section>
+
 <section id="suite">
   <div class="eyebrow">Et après</div>
   <h2>La suite</h2>
   <ul class="steps">
     <li><span class="tag ok">Terminé</span><div>M5 : CI/CD (<a href="#m5-fait">bilan</a>), destination en cas d'échec pour <code>import_csv</code> + alarme, README. Réviser avec les <a href="revision.html">fiches</a>.</div></li>
     <li><span class="tag ok">Terminé</span><div>M6 : front Angular, CloudFront + OAC, Cognito, JWT (<a href="#m6-fait">bilan</a>, <a href="revision.html#m6">fiche</a>).</div></li>
-    <li><span class="tag now">Prochain</span><div>M7 : VPC sur 2 zones sans NAT, points de terminaison de passerelle. Puis M8 (ALB, ECS), M9 (résilience), M10 à M12 (Bedrock, RAG, agent).</div></li>
+    <li><span class="tag now">Prochain</span><div>M7 : VPC sur 2 zones sans NAT, points de terminaison de passerelle (<a href="#m7">préparation</a>). Puis M8 (ALB, ECS), M9 (résilience), M10 à M12 (Bedrock, RAG, agent).</div></li>
     <li><span class="tag">Fin février</span><div>Formation « Architecture sur AWS » avec passage de certification, probablement la SAA-C03.</div></li>
     <li><span class="tag">À faire</span><div>Tester l'import avec ton vrai export Strava.</div></li>
   </ul>
