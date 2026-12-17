@@ -1,0 +1,47 @@
+# CI : vérifie chaque pull request, sans aucun accès AWS.
+# Remplace chaque ___ (banque de mots en bas du fichier).
+name: CI
+
+on:
+  pull_request:                       # (1) quel événement GitHub déclenche ce workflow ?
+    branches: [main]
+
+permissions:
+  contents: read              # (2) le job a seulement besoin de LIRE le code
+
+jobs:
+  code:
+    name: TypeScript (types, tests, build)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24  # (3) la version de Node du projet (regarde package.json)
+          cache: npm
+      - run: npm ci         # (4) installe EXACTEMENT ce qu'il y a dans package-lock.json
+      - run: npm run check     # (5) le script qui enchaîne types + tests + build
+
+  infra:
+    name: Terraform (fmt, validate, tflint, checkov)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: infra   # (6) le dossier où se trouve main.tf
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+      - run: terraform fmt -check -recursive        # (7) échoue si mal formaté, SANS modifier
+      - run: terraform init -backend=false                  # (8) init sans toucher à l'état (pas d'AWS en CI)
+      - run: terraform validate                       # (9) vérifie la syntaxe et les références
+      - uses: terraform-linters/setup-tflint@v4
+      - run: tflint --init && tflint --recursive
+      - uses: bridgecrewio/checkov-action@v12
+        with:
+          directory: infra
+          framework: terraform
+          config_file: .checkov.yaml
+
+# Banque de mots (deux en trop) :
+#   ci   check   -check   read   write   validate   24   pull_request
+#   infra   -backend=false   push

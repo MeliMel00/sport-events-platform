@@ -8,6 +8,26 @@ resource "aws_s3_bucket" "imports" {
   force_destroy = true # dev uniquement : destroy supprime aussi les fichiers
 }
 
+# Les CSV déposés ne servent plus une fois importés
+resource "aws_s3_bucket_lifecycle_configuration" "imports" {
+  bucket = aws_s3_bucket.imports.id
+
+  rule {
+    id     = "supprimer-vieux-csv"
+    status = "Enabled"
+
+    filter {} # vide = tous les objets du bucket
+
+    expiration {
+      days = 30
+    }
+
+    abort_incomplete_multipart_upload {
+      days_after_initiation = 1 # uploads interrompus : invisibles mais facturés
+    }
+  }
+}
+
 resource "aws_s3_bucket_public_access_block" "imports" {
   bucket                  = aws_s3_bucket.imports.id
   block_public_acls       = true
