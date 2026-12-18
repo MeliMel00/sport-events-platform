@@ -11,3 +11,8 @@ output "private_subnet_ids" {
 output "private_route_table_id" {
   value = aws_route_table.private.id
 }
+
+# Partie 3 : le pare-feu à poser sur la Lambda.
+output "lambda_security_group_id" {
+  value = aws_security_group.lambda.id
+}
