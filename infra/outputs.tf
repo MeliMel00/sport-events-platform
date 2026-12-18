@@ -43,3 +43,11 @@ output "front_config" {
 output "user_pool_id" {
   value = module.auth.user_pool_id
 }
+
+output "stats_api_url" {
+  value = module.container.url
+}
+
+output "ecr_repository_url" {
+  value = module.container.ecr_repository_url
+}

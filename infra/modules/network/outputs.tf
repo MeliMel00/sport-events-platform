@@ -16,3 +16,8 @@ output "private_route_table_id" {
 output "lambda_security_group_id" {
   value = aws_security_group.lambda.id
 }
+
+# M8 : l'ALB se place dans les sous-réseaux PUBLICS
+output "public_subnet_ids" {
+  value = [for key, subnet in aws_subnet.this : subnet.id] # ① la même expression que private_subnet_ids, mais en gardant les PUBLICS
+}

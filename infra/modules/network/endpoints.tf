@@ -62,7 +62,7 @@ data "aws_iam_policy_document" "s3_endpoint" {
       type        = "*"
       identifiers = ["*"]
     }
-    actions   = ["s3:GetObject"] # ① seulement LIRE un objet : quelle action S3 ?
+    actions   = ["s3:GetObject"]                                                                # ① seulement LIRE un objet : quelle action S3 ?
     resources = ["arn:aws:s3:::prod-${data.aws_region.current.region}-starport-layer-bucket/*"] # ② tous les objets du bucket
   }
 }
