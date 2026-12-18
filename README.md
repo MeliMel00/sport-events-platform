@@ -37,7 +37,8 @@ flowchart LR
 | `processing` | Lambda, DynamoDB | Valider et enregistrer chaque activité une seule fois |
 | `events` | DynamoDB Streams, EventBridge Pipes, EventBridge, SNS, Step Functions | Publier « nouvelle activité », notifier, calculer les stats |
 | `monitoring` | CloudWatch, SNS | Alarmes et topic d'alertes |
-| `network` | VPC, sous-réseaux, gateway endpoints, Flow Logs | VPC 2 zones sans NAT ; `process_activity` dans le VPC, accès à DynamoDB par endpoint |
+| `network` | VPC, sous-réseaux, endpoints gateway et interface, Flow Logs | VPC 2 zones sans NAT ; `process_activity` dans le VPC, accès à DynamoDB par endpoint |
+| `container` | ECR, ECS Fargate, ALB | API `stats_api` (`/health`, `/stats`) : 2 tâches privées sur 2 zones derrière un ALB public |
 | `lambda_function` | IAM, Lambda, CloudWatch Logs | Brique commune : rôle minimal, logs 7 jours, X-Ray, code |
 
 ## Choix techniques
@@ -122,11 +123,11 @@ terraform -chdir=infra output -raw front_url                 # se connecter, env
 aws s3 cp samples/activities.csv "s3://$(terraform -chdir=infra output -raw imports_bucket)/"
 ```
 
-Scénarios vérifiés sur AWS : connexion Cognito puis activité enregistrée depuis le site, 401 sans jeton, bucket du site en direct 403, CORS refusé aux autres origines, doublon ignoré, message invalide → DLQ → alarme, CSV invalide → file d'échecs → alarme, Step Function cassée → alarme, HTTP refusé sur le bucket, déploiement et destruction complets depuis GitHub.
+Scénarios vérifiés sur AWS : connexion Cognito puis activité enregistrée depuis le site, 401 sans jeton, bucket du site en direct 403, CORS refusé aux autres origines, doublon ignoré, message invalide → DLQ → alarme, CSV invalide → file d'échecs → alarme, Step Function cassée → alarme, HTTP refusé sur le bucket, une tâche ECS arrêtée → `/health` répond toujours et le service revient à 2 tâches, déploiement et destruction complets depuis GitHub.
 
 ## Coûts
 
-Tout est à la demande, sans NAT, sans clé KMS client, sans IP publique : quelques centimes par mois au plus. La pile est détruite quand elle ne sert pas, car le polling SQS de Lambda consomme des requêtes en continu. Seul le bucket d'état reste.
+Sans NAT ni clé KMS client. La partie serverless est à la demande. La partie conteneurs (ALB, endpoints interface, 2 tâches Fargate) est facturée en continu, environ 0,12 $/h : la pile est donc détruite quand elle ne sert pas. Seul le bucket d'état reste.
 
 ## Arborescence
 
@@ -135,6 +136,7 @@ Tout est à la demande, sans NAT, sans clé KMS client, sans IP publique : quelq
 | `infra/main.tf` | Branche les étapes entre elles |
 | `infra/modules/<étape>/` | Une étape du pipeline par module |
 | `frontend/` | Application Angular |
+| `src/stats_api/` | API en conteneur (serveur Node) |
 | `src/<fonction>/handler.ts` | Code de chaque Lambda (SDK v3 fourni par le runtime) |
 | `dist/` | Build esbuild zippé par Terraform (non versionné) |
 | `tests/` | Tests `node --test`, sans AWS |
@@ -142,4 +144,4 @@ Tout est à la demande, sans NAT, sans clé KMS client, sans IP publique : quelq
 
 ## Feuille de route
 
-M0 à M7 faits (socle, ingestion, traitement, événements, observabilité et sécurité, CI/CD, front + Cognito, réseau VPC sans NAT). Ensuite : résilience (PITR, sauvegardes, réplication), puis Bedrock (résumé coach de la semaine), RAG et agent.
+M0 à M8 faits (socle, ingestion, traitement, événements, observabilité et sécurité, CI/CD, front + Cognito, réseau VPC sans NAT, conteneurs ECS Fargate derrière un ALB). Ensuite : résilience (PITR, sauvegardes, réplication), puis Bedrock (résumé coach de la semaine), RAG et agent.

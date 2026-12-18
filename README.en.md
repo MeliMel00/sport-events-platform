@@ -18,7 +18,8 @@ The architecture diagram is in the [French README](README.md#architecture).
 | `processing` | Lambda, DynamoDB | Validate and store each activity exactly once |
 | `events` | DynamoDB Streams, EventBridge Pipes, EventBridge, SNS, Step Functions | Publish "new activity", notify, compute statistics |
 | `monitoring` | CloudWatch, SNS | Alarms and alerts topic |
-| `network` | VPC, subnets, gateway endpoints, Flow Logs | 2-AZ VPC without NAT; `process_activity` runs in the VPC and reaches DynamoDB through an endpoint |
+| `network` | VPC, subnets, gateway and interface endpoints, Flow Logs | 2-AZ VPC without NAT; `process_activity` runs in the VPC and reaches DynamoDB through an endpoint |
+| `container` | ECR, ECS Fargate, ALB | `stats_api` API (`/health`, `/stats`): 2 private tasks across 2 AZs behind a public ALB |
 | `lambda_function` | IAM, Lambda, CloudWatch Logs | Shared building block: least-privilege role, 7-day logs, X-Ray |
 
 ## Design decisions
@@ -71,12 +72,12 @@ npm test                                                     # local tests, no A
 gh workflow run deploy.yml -f action=destroy -f confirm=destroy
 ```
 
-Verified on AWS: Cognito sign-in then an activity saved from the site, 401 without a token, direct bucket access 403, CORS refused for other origins, duplicate ignored, invalid message → DLQ → alarm, invalid CSV → failure queue → alarm, broken state machine → alarm, plain HTTP refused on the bucket, full deploy and destroy from GitHub.
+Verified on AWS: Cognito sign-in then an activity saved from the site, 401 without a token, direct bucket access 403, CORS refused for other origins, duplicate ignored, invalid message → DLQ → alarm, invalid CSV → failure queue → alarm, broken state machine → alarm, plain HTTP refused on the bucket, one ECS task stopped → `/health` keeps answering and the service returns to 2 tasks, full deploy and destroy from GitHub.
 
 ## Cost
 
-Everything is on demand, with no NAT, no customer KMS key and no public IP: a few cents a month at most. The stack is destroyed when not in use, because Lambda's SQS polling makes requests continuously. Only the state bucket remains.
+No NAT and no customer KMS key. The serverless part is on demand. The container part (ALB, interface endpoints, 2 Fargate tasks) is billed continuously, about $0.12/h, so the stack is destroyed when not in use. Only the state bucket remains.
 
 ## Roadmap
 
-M0 to M7 done (foundation, ingestion, processing, events, observability and security, CI/CD, front end + Cognito, VPC without NAT). Next: resilience (PITR, backups, replication), then Bedrock (weekly coach summary), RAG and an agent.
+M0 to M8 done (foundation, ingestion, processing, events, observability and security, CI/CD, front end + Cognito, VPC without NAT, ECS Fargate containers behind an ALB). Next: resilience (PITR, backups, replication), then Bedrock (weekly coach summary), RAG and an agent.
