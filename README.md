@@ -1,5 +1,7 @@
 # training-events
 
+*[English version](README.en.md)*
+
 Pipeline **serverless et événementiel** sur AWS, avec un front **Angular**, qui ingère mes activités sportives (API ou export Strava en CSV), les enregistre sans doublon, publie un événement par nouvelle activité, envoie un email lisible et tient des statistiques hebdomadaires par sport.
 
 Infrastructure en **Terraform** (modules par étape), code en **TypeScript sur Node.js 24**, déploiement par **GitHub Actions avec OIDC** (aucune clé AWS stockée). Région `eu-west-3`, coût visé : ~0 $.
@@ -105,7 +107,7 @@ aws sso login --use-device-code
 cd infra
 terraform init -backend-config="bucket=<bucket d'état>"
 terraform apply                               # demande notification_email
-terraform destroy                             # en fin de séance
+terraform destroy                             # quand la pile ne sert plus
 ```
 
 Après chaque `apply`, confirmer l'abonnement SNS reçu par email.
@@ -124,7 +126,7 @@ Scénarios vérifiés sur AWS : connexion Cognito puis activité enregistrée de
 
 ## Coûts
 
-Tout est à la demande, sans NAT, sans clé KMS client, sans IP publique : quelques centimes par mois au plus. Le projet est détruit après chaque séance, car le polling SQS de Lambda consomme des requêtes en continu. Seul le bucket d'état reste.
+Tout est à la demande, sans NAT, sans clé KMS client, sans IP publique : quelques centimes par mois au plus. La pile est détruite quand elle ne sert pas, car le polling SQS de Lambda consomme des requêtes en continu. Seul le bucket d'état reste.
 
 ## Arborescence
 
@@ -137,7 +139,6 @@ Tout est à la demande, sans NAT, sans clé KMS client, sans IP publique : quelq
 | `dist/` | Build esbuild zippé par Terraform (non versionné) |
 | `tests/` | Tests `node --test`, sans AWS |
 | `samples/` | Données de test |
-| `docs/` | Carnet de formation et fiches de révision (`bash docs/serve.sh` → http://localhost:8042) |
 
 ## Feuille de route
 

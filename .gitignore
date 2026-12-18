@@ -15,3 +15,6 @@ frontend/public/config.json
 
 # verrous créés par un terraform init lancé dans un module (seul infra/.terraform.lock.hcl compte)
 infra/modules/**/.terraform.lock.hcl
+
+# Notes personnelles, dans un dépôt privé séparé
+docs/
