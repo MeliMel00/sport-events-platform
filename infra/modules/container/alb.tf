@@ -26,7 +26,7 @@ resource "aws_vpc_security_group_ingress_rule" "alb_http" {
 
 resource "aws_vpc_security_group_egress_rule" "alb_to_tasks" {
   security_group_id            = aws_security_group.alb.id
-  description                  = "Vers les tâches seulement"
+  description                  = "Vers les taches seulement"
   ip_protocol                  = "tcp"
   from_port                    = 8080
   to_port                      = 8080
@@ -36,7 +36,7 @@ resource "aws_vpc_security_group_egress_rule" "alb_to_tasks" {
 # --- Pare-feu 2 : les tâches ---
 resource "aws_security_group" "tasks" {
   name_prefix = "training-events-tasks-"
-  description = "Taches stats-api : entree depuis l'ALB seulement"
+  description = "Taches stats-api : entree depuis le SG ALB seulement"
   vpc_id      = var.vpc_id
 
   lifecycle {
@@ -46,7 +46,7 @@ resource "aws_security_group" "tasks" {
 
 resource "aws_vpc_security_group_ingress_rule" "tasks_from_alb" {
   security_group_id            = aws_security_group.tasks.id
-  description                  = "Depuis l'ALB seulement"
+  description                  = "Depuis le SG ALB seulement"
   ip_protocol                  = "tcp"
   from_port                    = 8080 # ③ le port du conteneur
   to_port                      = 8080
@@ -55,7 +55,7 @@ resource "aws_vpc_security_group_ingress_rule" "tasks_from_alb" {
 
 resource "aws_vpc_security_group_egress_rule" "tasks_https" {
   security_group_id = aws_security_group.tasks.id
-  description       = "HTTPS vers les endpoints (ECR, Logs, S3, DynamoDB) ; aucune route vers Internet de toute façon"
+  description       = "HTTPS vers les endpoints (ECR, Logs, S3, DynamoDB) ; aucune route vers Internet dans tous les cas"
   ip_protocol       = "tcp"
   from_port         = 443
   to_port           = 443
