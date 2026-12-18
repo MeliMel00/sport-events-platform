@@ -20,7 +20,7 @@ data "aws_iam_policy_document" "process_activity" {
 module "process_activity" {
   source = "../lambda_function"
 
-  name        = "training-events-process-activity"
+  name        = "sport-events-platform-process-activity"
   source_dir  = "${var.src_dir}/process_activity"
   timeout     = 10
   policy_json = data.aws_iam_policy_document.process_activity.json
@@ -29,7 +29,7 @@ module "process_activity" {
     TABLE_NAME = aws_dynamodb_table.activities.name
   }
 
-  # M7 : dans processing, ces valeurs sont arrivées par variables.tf
+  # Sous-réseaux et security group fournis par le module network
   subnet_ids         = var.subnet_ids
   security_group_ids = var.security_group_ids
 }

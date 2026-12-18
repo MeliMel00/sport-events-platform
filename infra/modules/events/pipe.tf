@@ -20,7 +20,7 @@ data "aws_iam_policy_document" "pipe_assume" {
 }
 
 resource "aws_iam_role" "pipe" {
-  name               = "training-events-pipe"
+  name               = "sport-events-platform-pipe"
   assume_role_policy = data.aws_iam_policy_document.pipe_assume.json
 }
 
@@ -33,7 +33,7 @@ data "aws_iam_policy_document" "pipe" {
 
   statement {
     actions   = ["events:PutEvents"]
-    resources = [aws_cloudwatch_event_bus.training.arn]
+    resources = [aws_cloudwatch_event_bus.activities.arn]
   }
 
   statement {
@@ -49,26 +49,26 @@ resource "aws_iam_role_policy" "pipe" {
 }
 
 resource "aws_pipes_pipe" "activities" {
-  name     = "training-events-activities"
-  role_arn = aws_iam_role.pipe.arn                 # le rôle que tu viens d'écrire
-  source   = var.stream_arn                        # d'où viennent les événements ?
-  target   = aws_cloudwatch_event_bus.training.arn # où vont-ils ?
+  name     = "sport-events-platform-activities"
+  role_arn = aws_iam_role.pipe.arn                   # le rôle que tu viens d'écrire
+  source   = var.stream_arn                          # le stream DynamoDB
+  target   = aws_cloudwatch_event_bus.activities.arn # le bus du projet
 
   source_parameters {
     dynamodb_stream_parameters {
-      starting_position      = "TRIM_HORIZON" # "LATEST" ou "TRIM_HORIZON" ?
+      starting_position      = "TRIM_HORIZON" # depuis le plus ancien enregistrement : rien n'est sauté au démarrage
       batch_size             = 1
       maximum_retry_attempts = 3
 
       dead_letter_config {
-        arn = aws_sqs_queue.events_dlq.arn # le même ARN que dans ton statement
+        arn = aws_sqs_queue.events_dlq.arn
       }
     }
 
     filter_criteria {
       filter {
         pattern = jsonencode({
-          eventName = ["INSERT"] # condition 1 : quel type d'écriture ?
+          eventName = ["INSERT"] # condition 1 : seulement les nouvelles lignes
           dynamodb = {
             Keys = {
               id = {
@@ -83,8 +83,8 @@ resource "aws_pipes_pipe" "activities" {
 
   target_parameters {
     eventbridge_event_bus_parameters {
-      source      = "training-events.processing" # dans les décisions du M3
-      detail_type = "ActivityRecorded"           # idem
+      source      = "sport-events-platform.processing"
+      detail_type = "ActivityRecorded" # idem
     }
   }
 

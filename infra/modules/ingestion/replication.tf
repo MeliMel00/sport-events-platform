@@ -1,11 +1,11 @@
-# M9 : chaque CSV déposé dans le bucket d'import est recopié dans une 2e région (Cross-Region Replication).
+# Chaque CSV déposé dans le bucket d'import est recopié dans une 2e région (Cross-Region Replication).
 #
 #   eu-west-3 : bucket imports ──(S3, avec un rôle IAM)──▶ eu-west-1 : bucket imports_replica
 
 # --- 1. Le bucket de secours ---
 resource "aws_s3_bucket" "imports_replica" {
-  region        = "eu-west-1" # ① le code de la région Irlande
-  bucket_prefix = "training-events-replica-"
+  region        = "eu-west-1" # Irlande
+  bucket_prefix = "sport-events-platform-replica-"
   force_destroy = true # dev uniquement
 }
 
@@ -45,7 +45,7 @@ resource "aws_s3_bucket_lifecycle_configuration" "imports_replica" {
 resource "aws_s3_bucket_versioning" "imports" {
   bucket = aws_s3_bucket.imports.id
   versioning_configuration {
-    status = "Enabled" # ② "Enabled" ou "Suspended" ?
+    status = "Enabled"
   }
 }
 
@@ -53,7 +53,7 @@ resource "aws_s3_bucket_versioning" "imports_replica" {
   region = aws_s3_bucket.imports_replica.region
   bucket = aws_s3_bucket.imports_replica.id
   versioning_configuration {
-    status = "Enabled" # ② pareil
+    status = "Enabled"
   }
 }
 
@@ -63,9 +63,9 @@ data "aws_iam_policy_document" "replication_trust" {
     actions = ["sts:AssumeRole"]
     principals {
       type        = "Service"
-      identifiers = ["s3.amazonaws.com"] # ③ quel service fait la copie ?
+      identifiers = ["s3.amazonaws.com"] # S3 fait la copie lui-même
     }
-    condition { # confused deputy, comme au M4
+    condition { # protection contre le « confused deputy »
       test     = "StringEquals"
       variable = "aws:SourceAccount"
       values   = [data.aws_caller_identity.current.account_id]
@@ -74,7 +74,7 @@ data "aws_iam_policy_document" "replication_trust" {
 }
 
 resource "aws_iam_role" "replication" {
-  name_prefix        = "training-events-s3-repl-"
+  name_prefix        = "sport-events-platform-s3-repl-"
   assume_role_policy = data.aws_iam_policy_document.replication_trust.json
 }
 
@@ -90,12 +90,12 @@ data "aws_iam_policy_document" "replication" {
       "s3:GetObjectVersionAcl",
       "s3:GetObjectVersionTagging",
     ]
-    resources = ["${aws_s3_bucket.imports.arn}/*"] # ④ dans quel bucket on LIT : imports ou imports_replica ?
+    resources = ["${aws_s3_bucket.imports.arn}/*"]
   }
 
   statement { # ÉCRIRE la copie
     actions   = ["s3:ReplicateObject", "s3:ReplicateTags"]
-    resources = ["${aws_s3_bucket.imports_replica.arn}/*"] # ⑤ dans quel bucket on ÉCRIT ?
+    resources = ["${aws_s3_bucket.imports_replica.arn}/*"]
   }
 }
 
@@ -115,9 +115,9 @@ resource "aws_s3_bucket_replication_configuration" "imports" {
     status = "Enabled"
     filter {} # tous les fichiers
 
-    # Un fichier supprimé dans l'original : faut-il aussi le cacher dans la copie ?
+    # Une suppression dans l'original ne touche pas la copie : protection contre une erreur humaine
     delete_marker_replication {
-      status = "Disabled" # ⑥ "Enabled" ou "Disabled" ? Pense à une suppression par erreur
+      status = "Disabled"
     }
 
     destination {

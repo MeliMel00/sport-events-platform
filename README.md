@@ -1,4 +1,4 @@
-# training-events
+# sport-events-platform
 
 *[English version](README.en.md)*
 
@@ -22,10 +22,15 @@ flowchart LR
   sqs -. "3 échecs" .-> dlq[[DLQ activities]]
   proc --> ddb[(DynamoDB)]
   ddb -- "Stream" --> pipe["EventBridge Pipe<br/>INSERT seulement, filtre stats#"]
-  pipe --> bus{{"Bus EventBridge<br/>training-events"}}
+  pipe --> bus{{"Bus EventBridge<br/>sport-events-platform"}}
   bus -- "input transformer" --> sns[SNS] --> mail([Email activité])
   bus --> sfn["Step Functions (JSONata)<br/>stats par semaine et sport"]
   sfn --> ddb
+  visitor([Visiteur]) -- "GET /stats" --> alb[ALB public]
+  alb --> ecs["ECS Fargate stats_api<br/>2 tâches privées, 2 zones"]
+  ecs --> ddb
+  s3 -. "réplication" .-> s3ie[(S3 Irlande)]
+  ddb -. "PITR, AWS Backup" .-> vault[(Sauvegardes)]
   dlq & impf & sfn -. "alarmes CloudWatch" .-> alerts[SNS alertes] --> mail2([Email alerte])
 ```
 
@@ -144,4 +149,4 @@ Sans NAT ni clé KMS client. La partie serverless est à la demande. La partie c
 
 ## Feuille de route
 
-M0 à M9 faits (socle, ingestion, traitement, événements, observabilité et sécurité, CI/CD, front + Cognito, réseau VPC sans NAT, conteneurs ECS Fargate derrière un ALB, résilience : PITR, AWS Backup, réplication S3). Ensuite : Bedrock (résumé coach de la semaine), RAG et agent.
+Fait : socle, ingestion, traitement, événements, observabilité et sécurité, CI/CD, front + Cognito, réseau VPC sans NAT, conteneurs ECS Fargate derrière un ALB, résilience : PITR, AWS Backup, réplication S3. Ensuite : Bedrock (résumé coach de la semaine), RAG et agent.

@@ -1,32 +1,32 @@
 resource "aws_sns_topic" "activities" {
-  name = "training-events-activities"
+  name = "sport-events-platform-activities"
 }
 
 resource "aws_sns_topic_subscription" "email" {
   topic_arn = aws_sns_topic.activities.arn
-  protocol  = "email"                # comment veut-on être prévenu ?
+  protocol  = "email"
   endpoint  = var.notification_email # l'adresse
 }
 
 # La règle : capter les ActivityRecorded sur NOTRE bus
 resource "aws_cloudwatch_event_rule" "activity_recorded" {
-  name           = "training-events-activity-recorded"
-  event_bus_name = aws_cloudwatch_event_bus.training.name # ⚠️ ici on veut le NOM du bus, pas l'ARN
+  name           = "sport-events-platform-activity-recorded"
+  event_bus_name = aws_cloudwatch_event_bus.activities.name # ⚠️ ici on veut le NOM du bus, pas l'ARN
 
   event_pattern = jsonencode({
-    source        = ["training-events.processing"] # la source écrite dans le Pipe
-    "detail-type" = ["ActivityRecorded"]           # le detail_type écrit dans le Pipe
+    source        = ["sport-events-platform.processing"] # la source écrite dans le Pipe
+    "detail-type" = ["ActivityRecorded"]                 # le detail_type écrit dans le Pipe
   })
 }
 
 # La cible : envoyer ce que la règle capte vers le topic
 resource "aws_cloudwatch_event_target" "email" {
   rule           = aws_cloudwatch_event_rule.activity_recorded.name
-  event_bus_name = aws_cloudwatch_event_bus.training.name # pareil : le NOM
+  event_bus_name = aws_cloudwatch_event_bus.activities.name # pareil : le NOM
   arn            = aws_sns_topic.activities.arn
 
   retry_policy {
-    maximum_retry_attempts       = 3    # ton choix, comme pour le Pipe
+    maximum_retry_attempts       = 3    # comme pour le Pipe
     maximum_event_age_in_seconds = 3600 # abandonner après 1 h au lieu de 24 h
   }
 

@@ -13,7 +13,7 @@ data "aws_iam_policy_document" "assume_apigateway" {
 }
 
 resource "aws_iam_role" "api_to_sqs" {
-  name               = "training-events-api-to-sqs"
+  name               = "sport-events-platform-api-to-sqs"
   assume_role_policy = data.aws_iam_policy_document.assume_apigateway.json
 }
 
@@ -32,7 +32,7 @@ resource "aws_iam_role_policy" "api_to_sqs" {
 }
 
 resource "aws_apigatewayv2_api" "http" {
-  name          = "training-events"
+  name          = "sport-events-platform"
   protocol_type = "HTTP"
 
   # CORS : le navigateur refuse qu'une page de https://xxxx.cloudfront.net appelle une autre adresse
@@ -82,7 +82,7 @@ resource "aws_apigatewayv2_route" "post_activities" {
 
 # Une ligne JSON par requête reçue par l'API
 resource "aws_cloudwatch_log_group" "api_access" {
-  name              = "/aws/apigateway/training-events-http"
+  name              = "/aws/apigateway/sport-events-platform-http"
   retention_in_days = 7
 }
 

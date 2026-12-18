@@ -1,4 +1,4 @@
-# training-events
+# sport-events-platform
 
 *[Version française](README.md)*
 
@@ -80,4 +80,4 @@ No NAT and no customer KMS key. The serverless part is on demand. The container 
 
 ## Roadmap
 
-M0 to M9 done (foundation, ingestion, processing, events, observability and security, CI/CD, front end + Cognito, VPC without NAT, ECS Fargate containers behind an ALB, resilience: PITR, AWS Backup, S3 replication). Next: Bedrock (weekly coach summary), RAG and an agent.
+Done: foundation, ingestion, processing, events, observability and security, CI/CD, front end + Cognito, VPC without NAT, ECS Fargate containers behind an ALB, resilience: PITR, AWS Backup, S3 replication. Next: Bedrock (weekly coach summary), RAG and an agent.

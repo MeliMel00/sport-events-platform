@@ -50,7 +50,7 @@ test("une activité sans date est en échec", async () => {
 test("une date qui n'est pas en ISO 8601 est en échec", async () => {
   const res = await handler(sqsEvent(
     '{"id": "6", "sport": "Run", "date": null}',  // une date piège
-    '{"id": "7", "sport": "Run", "date": "1246"}',  // une 2e : null ? un nombre ?
+    '{"id": "7", "sport": "Run", "date": "1246"}',
   ));
   assert.deepEqual(res, { batchItemFailures: [{ itemIdentifier: "m0" } , {itemIdentifier: "m1"}] });
   assert.equal(table.has("6") || table.has("7"), false);

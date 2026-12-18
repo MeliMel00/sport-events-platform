@@ -3,7 +3,7 @@
 #
 #   ingestion  : API + import CSV → file SQS (+ DLQ)
 #   processing : file SQS → Lambda → DynamoDB
-#   events     : stream DynamoDB → bus EventBridge training-events (Pipe, SNS, Step Functions à venir)
+#   events     : stream DynamoDB → bus EventBridge sport-events-platform (Pipe, SNS, Step Functions)
 
 locals {
   src_dir = "${path.root}/../dist" # code compilé par `npm run build`
@@ -25,12 +25,12 @@ module "processing" {
   src_dir   = local.src_dir
   queue_arn = module.ingestion.queue_arn # la sortie d'une étape devient l'entrée de la suivante
 
-  # M7 : la racine lit les sorties de network et les donne à processing
+  # La racine lit les sorties de network et les donne à processing
   subnet_ids         = module.network.private_subnet_ids
   security_group_ids = [module.network.lambda_security_group_id] # un id → liste d'un élément
 }
 
-# M7 : le réseau (VPC, endpoints, security group). Il reçoit l'ARN de la table pour la politique de l'endpoint.
+# Le réseau (VPC, endpoints, security group). Il reçoit l'ARN de la table pour la politique de l'endpoint.
 module "network" {
   source = "./modules/network"
 
@@ -73,16 +73,16 @@ module "auth" {
   front_url = module.frontend.url
 }
 
-# M8 : l API stats_api en conteneurs Fargate, derrière un ALB
+# L'API stats_api en conteneurs Fargate, derrière un ALB
 module "container" {
   source = "./modules/container"
 
   vpc_id             = module.network.vpc_id
-  private_subnet_ids = module.network.private_subnet_ids # ② les sous-réseaux privés : quel module les fournit, et sous quel nom de sortie ?
-  public_subnet_ids  = module.network.public_subnet_ids  # ③ pareil pour les publics (la sortie que tu viens d'écrire)
+  private_subnet_ids = module.network.private_subnet_ids
+  public_subnet_ids  = module.network.public_subnet_ids
 
   table_name = module.processing.table_name
-  table_arn  = module.processing.table_arn # ④ même source que table_name, autre sortie
+  table_arn  = module.processing.table_arn
 
-  image_tag = var.image_tag # donné par GitHub Actions (partie 5)
+  image_tag = var.image_tag # SHA du commit, fourni par GitHub Actions
 }

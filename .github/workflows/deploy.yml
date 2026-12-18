@@ -28,7 +28,7 @@ jobs:
         working-directory: infra
     env:
       TF_VAR_notification_email: ${{ secrets.NOTIFICATION_EMAIL }} # le nom du secret de l'email
-      TF_VAR_image_tag: ${{ github.sha }} # M8 : l'image stats_api est taguée avec le SHA du commit (tags immuables)
+      TF_VAR_image_tag: ${{ github.sha }} # l'image stats_api est taguée avec le SHA du commit (tags immuables)
     steps:
       - name: Refuser si la confirmation ne correspond pas
         if: inputs.action != 'plan' && inputs.confirm != inputs.action
@@ -52,11 +52,11 @@ jobs:
       - uses: hashicorp/setup-terraform@v3
         with:
           terraform_wrapper: false # sinon $(terraform output -raw …) récupère aussi des lignes de debug
-      - run: terraform init -input=false -backend-config="bucket=${{ vars.TF_STATE_BUCKET }}" # secrets ou vars ?
+      - run: terraform init -input=false -backend-config="bucket=${{ vars.TF_STATE_BUCKET }}"
 
       - if: inputs.action == 'plan'
         run: terraform plan -input=false
-      # M8 : l'œuf et la poule. Le service ECS a besoin de l'image, l'image a besoin du dépôt ECR.
+      # Dépendance circulaire : le service ECS a besoin de l'image, l'image a besoin du dépôt ECR.
       # 1) créer SEULEMENT le dépôt, 2) construire et pousser l'image, 3) apply complet.
       - if: inputs.action == 'apply'
         name: Créer le dépôt ECR
@@ -68,7 +68,7 @@ jobs:
         name: Construire et pousser l'image stats_api
         working-directory: .
         run: |
-          IMAGE="${{ steps.ecr.outputs.registry }}/training-events-stats-api:${{ github.sha }}"
+          IMAGE="${{ steps.ecr.outputs.registry }}/sport-events-platform-stats-api:${{ github.sha }}"
           docker build -f src/stats_api/Dockerfile -t "$IMAGE" .
           docker push "$IMAGE"
       - if: inputs.action == 'apply'

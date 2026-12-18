@@ -8,12 +8,12 @@
 #               → Angular échange le code contre des jetons → il appelle l'API avec le jeton.
 
 resource "aws_cognito_user_pool" "users" {
-  name                     = "training-events-users"
+  name                     = "sport-events-platform-users"
   username_attributes      = ["email"] # on se connecte avec son e-mail
   auto_verified_attributes = ["email"]
   deletion_protection      = "INACTIVE" # sinon terraform destroy est refusé
 
-  # Inscription publique ouverte à tous, ou comptes créés par l'admin seulement ?
+  # Pas d'inscription publique : les comptes sont créés par l'administrateur
   # Site de démo sur Internet : on ne veut pas que n'importe qui crée un compte.
   admin_create_user_config {
     allow_admin_create_user_only = true
@@ -41,7 +41,7 @@ resource "random_id" "domain" {
 }
 
 resource "aws_cognito_user_pool_domain" "login" {
-  domain                = "training-events-${random_id.domain.hex}"
+  domain                = "sport-events-platform-${random_id.domain.hex}"
   user_pool_id          = aws_cognito_user_pool.users.id
   managed_login_version = 1 # page de connexion "classique", sans configuration de style
 }

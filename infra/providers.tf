@@ -3,7 +3,7 @@ provider "aws" {
 
   default_tags {
     tags = {
-      Project   = "training-events"
+      Project   = "sport-events-platform"
       ManagedBy = "terraform"
     }
   }

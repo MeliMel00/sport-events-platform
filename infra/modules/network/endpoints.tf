@@ -1,4 +1,4 @@
-# M7, partie 2 : points de terminaison de passerelle (gateway endpoints) S3 et DynamoDB.
+# Points de terminaison de passerelle (gateway endpoints) S3 et DynamoDB.
 # Gratuits. Ils ne créent pas d'ENI : ils ajoutent une route (vers une « prefix list » AWS) dans les tables choisies.
 # Remplis les ___ .
 
@@ -8,11 +8,11 @@ data "aws_caller_identity" "current" {}
 resource "aws_vpc_endpoint" "dynamodb" {
   vpc_id            = aws_vpc.this.id
   service_name      = "com.amazonaws.${data.aws_region.current.region}.dynamodb" # le nom du service, en minuscules
-  vpc_endpoint_type = "Gateway"                                                  # Gateway ou Interface ?
-  route_table_ids   = [aws_route_table.private.id]                               # quelle table doit apprendre la route ?
+  vpc_endpoint_type = "Gateway"                                                  # gratuit, simple route
+  route_table_ids   = [aws_route_table.private.id]                               # la route n'est utile qu'aux sous-réseaux privés
   policy            = data.aws_iam_policy_document.dynamodb_endpoint.json
 
-  tags = { Name = "training-events-dynamodb" }
+  tags = { Name = "sport-events-platform-dynamodb" }
 }
 
 # Politique d'endpoint : elle ne remplace pas le rôle IAM de la Lambda, elle s'AJOUTE (il faut l'accord des deux).
@@ -28,7 +28,7 @@ data "aws_iam_policy_document" "dynamodb_endpoint" {
   }
 }
 
-# S3 : process_activity n'en a pas besoin aujourd'hui, mais l'endpoint est gratuit et utile au M8.
+# S3 : requis par Fargate, car ECR stocke les couches d'images dans S3.
 # Politique : seulement les buckets de NOTRE compte (bloque l'exfiltration vers un bucket étranger).
 resource "aws_vpc_endpoint" "s3" {
   vpc_id            = aws_vpc.this.id
@@ -37,7 +37,7 @@ resource "aws_vpc_endpoint" "s3" {
   route_table_ids   = [aws_route_table.private.id]
   policy            = data.aws_iam_policy_document.s3_endpoint.json
 
-  tags = { Name = "training-events-s3" }
+  tags = { Name = "sport-events-platform-s3" }
 }
 
 data "aws_iam_policy_document" "s3_endpoint" {
@@ -56,18 +56,18 @@ data "aws_iam_policy_document" "s3_endpoint" {
     }
   }
 
-  # M8 : les couches des images ECR sont dans un bucket qui appartient à AWS (pas à ton compte)
+  # Les couches des images ECR sont dans un bucket qui appartient à AWS (pas à notre compte)
   statement {
     principals {
       type        = "*"
       identifiers = ["*"]
     }
-    actions   = ["s3:GetObject"]                                                                # ① seulement LIRE un objet : quelle action S3 ?
-    resources = ["arn:aws:s3:::prod-${data.aws_region.current.region}-starport-layer-bucket/*"] # ② tous les objets du bucket
+    actions   = ["s3:GetObject"] # lecture seule
+    resources = ["arn:aws:s3:::prod-${data.aws_region.current.region}-starport-layer-bucket/*"]
   }
 }
 
-# --- M8 : endpoints INTERFACE pour les tâches Fargate privées ---
+# --- Endpoints INTERFACE pour les tâches Fargate privées ---
 # Une tâche qui démarre doit : 1) demander à ECR quelle image prendre (ecr.api)
 # 2) télécharger l'image (ecr.dkr, puis les couches dans S3 → gateway S3 déjà là)
 # 3) envoyer ses logs (logs).
@@ -75,9 +75,9 @@ locals {
   interface_services = ["ecr.api", "ecr.dkr", "logs"]
 }
 
-# Le pare-feu des ENI des endpoints : qui a le droit de leur parler ?
+# Le pare-feu des ENI des endpoints : seul le VPC peut leur parler
 resource "aws_security_group" "endpoints" {
-  name_prefix = "training-events-endpoints-"
+  name_prefix = "sport-events-platform-endpoints-"
   description = "Endpoints interface : HTTPS depuis le VPC"
   vpc_id      = aws_vpc.this.id
 
@@ -90,9 +90,9 @@ resource "aws_vpc_security_group_ingress_rule" "endpoints_https" {
   security_group_id = aws_security_group.endpoints.id
   description       = "HTTPS depuis tout le VPC"
   ip_protocol       = "tcp"
-  from_port         = 443 # ① les appels aux API AWS passent toujours par quel port ?
+  from_port         = 443 # HTTPS
   to_port           = 443
-  cidr_ipv4         = aws_vpc.this.cidr_block # ② la plage de TOUT le VPC (lis-la sur la ressource aws_vpc.this)
+  cidr_ipv4         = aws_vpc.this.cidr_block # tout le VPC
 }
 
 resource "aws_vpc_endpoint" "interface" {
@@ -100,8 +100,8 @@ resource "aws_vpc_endpoint" "interface" {
 
   vpc_id              = aws_vpc.this.id
   service_name        = "com.amazonaws.${data.aws_region.current.region}.${each.value}"
-  vpc_endpoint_type   = "Interface"                                                                    # ③ Gateway ou Interface ?
-  subnet_ids          = [for key, subnet in aws_subnet.this : subnet.id if !local.subnets[key].public] # ④ une ENI dans chaque sous-réseau... public ou privé ? (un local ou une sortie existe déjà, cherche)
+  vpc_endpoint_type   = "Interface"                                                                    # une ENI par sous-réseau, facturée à l'heure
+  subnet_ids          = [for key, subnet in aws_subnet.this : subnet.id if !local.subnets[key].public] # sous-réseaux privés
   security_group_ids  = [aws_security_group.endpoints.id]
-  private_dns_enabled = true # ⑤ true ou false ? (voir la question dans le chat)
+  private_dns_enabled = true # les noms AWS habituels résolvent vers l'endpoint
 }

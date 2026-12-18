@@ -31,7 +31,7 @@ variable "log_retention_days" {
   default = 7
 }
 
-# M7 : optionnel. Vide = Lambda hors VPC (comme avant). Rempli = Lambda dans ces sous-réseaux.
+# Optionnel. Vide = Lambda hors VPC. Rempli = Lambda dans ces sous-réseaux.
 variable "subnet_ids" {
   description = "Sous-réseaux privés où placer les ENI de la fonction (vide = hors VPC)"
   type        = list(string)

@@ -1,6 +1,6 @@
 # Ce que le Pipe et les cibles de la règle n'ont pas réussi à livrer
 resource "aws_sqs_queue" "events_dlq" {
-  name                      = "training-events-events-dlq"
+  name                      = "sport-events-platform-events-dlq"
   sqs_managed_sse_enabled   = true
   message_retention_seconds = 1209600 # 14 jours, le maximum
 }
