@@ -56,3 +56,42 @@ data "aws_iam_policy_document" "s3_endpoint" {
     }
   }
 }
+
+# --- M8 : endpoints INTERFACE pour les tâches Fargate privées ---
+# Une tâche qui démarre doit : 1) demander à ECR quelle image prendre (ecr.api)
+# 2) télécharger l'image (ecr.dkr, puis les couches dans S3 → gateway S3 déjà là)
+# 3) envoyer ses logs (logs).
+locals {
+  interface_services = ["ecr.api", "ecr.dkr", "logs"]
+}
+
+# Le pare-feu des ENI des endpoints : qui a le droit de leur parler ?
+resource "aws_security_group" "endpoints" {
+  name_prefix = "training-events-endpoints-"
+  description = "Endpoints interface : HTTPS depuis le VPC"
+  vpc_id      = aws_vpc.this.id
+
+  lifecycle {
+    create_before_destroy = true
+  }
+}
+
+resource "aws_vpc_security_group_ingress_rule" "endpoints_https" {
+  security_group_id = aws_security_group.endpoints.id
+  description       = "HTTPS depuis tout le VPC"
+  ip_protocol       = "tcp"
+  from_port         = 443 # ① les appels aux API AWS passent toujours par quel port ?
+  to_port           = 443
+  cidr_ipv4         = aws_vpc.this.cidr_block # ② la plage de TOUT le VPC (lis-la sur la ressource aws_vpc.this)
+}
+
+resource "aws_vpc_endpoint" "interface" {
+  for_each = toset(local.interface_services)
+
+  vpc_id              = aws_vpc.this.id
+  service_name        = "com.amazonaws.${data.aws_region.current.region}.${each.value}"
+  vpc_endpoint_type   = "Interface"                                                                    # ③ Gateway ou Interface ?
+  subnet_ids          = [for key, subnet in aws_subnet.this : subnet.id if !local.subnets[key].public] # ④ une ENI dans chaque sous-réseau... public ou privé ? (un local ou une sortie existe déjà, cherche)
+  security_group_ids  = [aws_security_group.endpoints.id]
+  private_dns_enabled = true # ⑤ true ou false ? (voir la question dans le chat)
+}
