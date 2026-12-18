@@ -6,28 +6,25 @@ Infrastructure en **Terraform** (modules par étape), code en **TypeScript sur N
 
 ## Architecture
 
-```
-Angular (S3 privé + CloudFront, OAC)
-   │ connexion Cognito (code + PKCE)
-   ▼          (jeton JWT)
-POST /activities ──▶ API Gateway HTTP ──┐
-                                        ├──▶ SQS activities ──▶ Lambda process_activity ──▶ DynamoDB
-CSV Strava ──▶ S3 ──▶ Lambda import_csv ┘        │ (DLQ)         (validation, écriture        │
-                         │ (asynchrone)          ▼                idempotente)                │ Stream
-                         ▼                 DLQ activities                                     ▼
-                 SQS import-failures                                   EventBridge Pipe (INSERT, filtre)
-                                                                                              │
-                                                                                              ▼
-                                                                          Bus EventBridge training-events
-                                                                                 │                 │
-                                                                    input transformer          Step Functions
-                                                                                 ▼              (JSONata, sans Lambda)
-                                                                     SNS ──▶ email « 🏃 Run… »     │
-                                                                                                    ▼
-                                                                                 DynamoDB : compteur par semaine ISO
-                                                                                 et par sport (idempotent)
-
-Toutes les DLQ, erreurs Lambda, échecs du Pipe et de la Step Function ──▶ alarmes CloudWatch ──▶ SNS alertes ──▶ email
+```mermaid
+flowchart LR
+  user([Utilisateur]) --> front["Angular<br/>S3 privé + CloudFront (OAC)"]
+  front -- "connexion code + PKCE" --> cognito[Cognito]
+  front -- "POST /activities (JWT)" --> api[API Gateway HTTP]
+  csv([CSV Strava]) --> s3[(S3 imports)]
+  s3 --> imp[Lambda import_csv]
+  imp -. "échec" .-> impf[[SQS import-failures]]
+  api --> sqs[[SQS activities]]
+  imp --> sqs
+  sqs --> proc["Lambda process_activity<br/>validation, écriture idempotente"]
+  sqs -. "3 échecs" .-> dlq[[DLQ activities]]
+  proc --> ddb[(DynamoDB)]
+  ddb -- "Stream" --> pipe["EventBridge Pipe<br/>INSERT seulement, filtre stats#"]
+  pipe --> bus{{"Bus EventBridge<br/>training-events"}}
+  bus -- "input transformer" --> sns[SNS] --> mail([Email activité])
+  bus --> sfn["Step Functions (JSONata)<br/>stats par semaine et sport"]
+  sfn --> ddb
+  dlq & impf & sfn -. "alarmes CloudWatch" .-> alerts[SNS alertes] --> mail2([Email alerte])
 ```
 
 | Étape (module) | Services | Rôle |
@@ -38,6 +35,7 @@ Toutes les DLQ, erreurs Lambda, échecs du Pipe et de la Step Function ──▶
 | `processing` | Lambda, DynamoDB | Valider et enregistrer chaque activité une seule fois |
 | `events` | DynamoDB Streams, EventBridge Pipes, EventBridge, SNS, Step Functions | Publier « nouvelle activité », notifier, calculer les stats |
 | `monitoring` | CloudWatch, SNS | Alarmes et topic d'alertes |
+| `network` | VPC, sous-réseaux, gateway endpoints, Flow Logs | VPC 2 zones sans NAT ; `process_activity` dans le VPC, accès à DynamoDB par endpoint |
 | `lambda_function` | IAM, Lambda, CloudWatch Logs | Brique commune : rôle minimal, logs 7 jours, X-Ray, code |
 
 ## Choix techniques
@@ -143,4 +141,4 @@ Tout est à la demande, sans NAT, sans clé KMS client, sans IP publique : quelq
 
 ## Feuille de route
 
-M0 à M6 faits (socle, ingestion, traitement, événements, observabilité et sécurité, CI/CD, front + Cognito). Ensuite : réseau VPC, résilience (PITR, sauvegardes, réplication), puis Bedrock (résumé coach de la semaine), RAG et agent.
+M0 à M7 faits (socle, ingestion, traitement, événements, observabilité et sécurité, CI/CD, front + Cognito, réseau VPC sans NAT). Ensuite : résilience (PITR, sauvegardes, réplication), puis Bedrock (résumé coach de la semaine), RAG et agent.
