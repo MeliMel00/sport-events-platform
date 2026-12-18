@@ -55,6 +55,16 @@ data "aws_iam_policy_document" "s3_endpoint" {
       values   = [data.aws_caller_identity.current.account_id]
     }
   }
+
+  # M8 : les couches des images ECR sont dans un bucket qui appartient à AWS (pas à ton compte)
+  statement {
+    principals {
+      type        = "*"
+      identifiers = ["*"]
+    }
+    actions   = ["s3:GetObject"] # ① seulement LIRE un objet : quelle action S3 ?
+    resources = ["arn:aws:s3:::prod-${data.aws_region.current.region}-starport-layer-bucket/*"] # ② tous les objets du bucket
+  }
 }
 
 # --- M8 : endpoints INTERFACE pour les tâches Fargate privées ---

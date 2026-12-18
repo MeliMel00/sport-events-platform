@@ -33,3 +33,13 @@ skip-check:
   - CKV2_AWS_62 # notifications S3 : personne ne réagit au dépôt d'un fichier du site
   # --- M7 réseau ---
   - CKV2_AWS_5 # security group "non attaché" : il l'est, à process_activity, mais à travers 3 modules (network → racine → processing → lambda_function) que checkov ne suit pas
+  # --- M8 conteneurs (labo ALB + Fargate, détruit dans la séance) ---
+  - CKV_AWS_2 # listener HTTPS : un certificat ACM demande un nom de domaine, que le projet n'a pas
+  - CKV_AWS_103 # TLS 1.2 : même raison, pas de listener HTTPS
+  - CKV2_AWS_20 # redirection HTTP → HTTPS : même raison
+  - CKV_AWS_260 # port 80 ouvert à Internet : c'est l'entrée publique voulue de l'ALB (les tâches, elles, n'acceptent que le SG de l'ALB)
+  - CKV_AWS_378 # target group en HTTP : trafic ALB → tâches interne au VPC, sans certificat
+  - CKV2_AWS_28 # WAF : environ 5 $/mois + règles, hors sujet pour un labo de quelques heures
+  - CKV_AWS_91 # journaux d'accès ALB : demandent un bucket de plus, les logs du conteneur suffisent ici
+  - CKV_AWS_150 # protection contre la suppression : empêcherait le destroy de fin de séance
+  - CKV_AWS_136 # ECR chiffré par KMS : clé payante ; ECR chiffre déjà en AES-256 par défaut
