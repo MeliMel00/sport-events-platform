@@ -24,6 +24,17 @@ module "processing" {
 
   src_dir   = local.src_dir
   queue_arn = module.ingestion.queue_arn # la sortie d'une étape devient l'entrée de la suivante
+
+  # M7 : la racine lit les sorties de network et les donne à processing
+  subnet_ids         = module.network.private_subnet_ids
+  security_group_ids = [module.network.lambda_security_group_id] # un id → liste d'un élément
+}
+
+# M7 : le réseau (VPC, endpoints, security group). Il reçoit l'ARN de la table pour la politique de l'endpoint.
+module "network" {
+  source = "./modules/network"
+
+  table_arn = module.processing.table_arn
 }
 
 module "events" {

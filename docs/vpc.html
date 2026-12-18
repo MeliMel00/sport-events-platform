@@ -102,6 +102,33 @@ table.cmp { border-collapse: collapse; width: 100%; font-size: 14.5px; backgroun
 table.cmp th, table.cmp td { border: 1px solid var(--line); padding: 8px 11px; text-align: left; vertical-align: top; }
 table.cmp th { background: var(--inline); }
 
+
+/* ---------- Branchement des modules ---------- */
+.wire { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; margin-top: 14px; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--surface); }
+.wire .col { padding: 10px 12px; border-left: 1px solid var(--line); font-size: 13px; }
+.wire .col:first-child { border-left: 0; }
+.wire .head { background: var(--inline); font-weight: 700; font-size: 13.5px; }
+.wire .head small { display: block; font-weight: 500; color: var(--muted); font-family: ui-monospace, Consolas, monospace; font-size: 11.5px; }
+.wire .row { display: contents; }
+.wire .cell { padding: 12px; border-left: 1px solid var(--line); border-top: 1px solid var(--line); position: relative; }
+.wire .cell:nth-child(4n+1) { border-left: 0; }
+.wire .cell code { display: inline-block; margin-top: 4px; }
+.wire .cell .k { font-size: 11.5px; color: var(--muted); }
+.wire .cell::after { content: "▶"; position: absolute; right: -8px; top: 50%; transform: translateY(-50%); color: var(--accent); font-size: 13px; z-index: 1; }
+.wire .cell.end::after, .wire .cell.back::after { content: none; }
+.wire .cell.back::before { content: "◀"; position: absolute; left: -8px; top: 50%; transform: translateY(-50%); color: var(--accent); font-size: 13px; z-index: 1; }
+.wire .cell.root { background: var(--accent-soft); }
+.wire .cell.done { color: var(--muted); }
+.wire .cell.hole code { outline: 2px dashed var(--warn); }
+.worlds { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 14px; }
+.world { border-radius: 10px; padding: 12px 14px; border: 1.5px solid var(--line); background: var(--surface); font-size: 14.5px; }
+.world h3 { margin: 0 0 6px; font-size: 15px; }
+.world.r { border-color: var(--accent); }
+.world.m { border-color: var(--priv); }
+.world.r h3 { color: var(--accent); }
+.world.m h3 { color: var(--priv); }
+@media (max-width: 760px) { .wire { grid-template-columns: 1fr; } .wire .cell::after, .wire .cell.back::before { content: none; } .worlds { grid-template-columns: 1fr; } }
+
 @media (max-width: 760px) {
   .diagram, .azs, .rts, .trip { grid-template-columns: 1fr; }
   .outside { flex-direction: row; flex-wrap: wrap; }
@@ -214,6 +241,43 @@ table.cmp th { background: var(--inline); }
   </div>
 
   <div class="rule"><b>À retenir.</b> Un sous-réseau ne lit <b>qu'une seule</b> table, celle qui lui est associée. Une route posée ailleurs, c'est un panneau « DynamoDB → » dans un couloir où la Lambda ne passe jamais.</div>
+
+
+  <!-- ===================== BRANCHEMENT ===================== -->
+  <h2 id="branchement">Partie 3c : faire voyager les valeurs d'un module à l'autre</h2>
+  <p>Une même valeur <b>change de nom</b> à chaque porte de module. Chaque dossier ne connaît que <b>ses</b> noms. Les cases en pointillés orange sont les trous à remplir ; les cases grisées sont déjà faites.</p>
+
+  <div class="wire">
+    <div class="col head">network<small>modules/network/outputs.tf</small></div>
+    <div class="col head">racine<small>infra/main.tf</small></div>
+    <div class="col head">processing<small>modules/processing/</small></div>
+    <div class="col head">lambda_function<small>modules/lambda_function/</small></div>
+
+    <!-- sous-réseaux -->
+    <div class="cell"><span class="k">sortie</span><br><code>private_subnet_ids</code></div>
+    <div class="cell root hole"><span class="k">bloc processing</span><br><code>subnet_ids = module.network.…</code></div>
+    <div class="cell hole"><span class="k">variables.tf → lambda.tf</span><br><code>subnet_ids = var.…</code></div>
+    <div class="cell end done"><span class="k">variables.tf</span><br><code>var.subnet_ids</code> ✅</div>
+
+    <!-- security group -->
+    <div class="cell"><span class="k">sortie</span><br><code>lambda_security_group_id</code></div>
+    <div class="cell root hole"><span class="k">bloc processing</span><br><code>security_group_ids = [module.network.…]</code></div>
+    <div class="cell hole"><span class="k">variables.tf → lambda.tf</span><br><code>security_group_ids = var.…</code></div>
+    <div class="cell end done"><span class="k">variables.tf</span><br><code>var.security_group_ids</code> ✅</div>
+
+    <!-- table_arn, dans l'autre sens -->
+    <div class="cell end done"><span class="k">variables.tf</span><br><code>var.table_arn</code> ✅</div>
+    <div class="cell root hole back"><span class="k">bloc network</span><br><code>table_arn = module.processing.…</code></div>
+    <div class="cell end back"><span class="k">sortie</span><br><code>table_arn</code></div>
+    <div class="cell end"></div>
+  </div>
+
+  <div class="worlds">
+    <div class="world r"><h3>Monde 1 : la racine</h3>On lit la <b>sortie</b> d'un module : <code>module.&lt;nom du module&gt;.&lt;nom de la sortie&gt;</code>. Jamais <code>var.</code></div>
+    <div class="world m"><h3>Monde 2 : dans un module</h3>On lit ce qui est <b>entré</b> : <code>var.&lt;nom déclaré dans SON variables.tf&gt;</code>. Jamais <code>module.</code></div>
+  </div>
+
+  <div class="rule"><b>Pièges.</b> 1. Le security group est <b>un</b> id, mais la variable attend une <b>liste</b> : on l'entoure de crochets. 2. <code>table_arn</code> voyage dans l'autre sens (de processing vers network) : ce n'est pas une boucle, Terraform relie ressource par ressource, pas module par module.</div>
 
   <h2>Les mots qui tombent à la SAA</h2>
   <table class="cmp">

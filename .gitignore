@@ -12,3 +12,6 @@ tfplan
 
 # config locale du front (générée depuis terraform output front_config)
 frontend/public/config.json
+
+# verrous créés par un terraform init lancé dans un module (seul infra/.terraform.lock.hcl compte)
+infra/modules/**/.terraform.lock.hcl
