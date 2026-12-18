@@ -31,3 +31,5 @@ skip-check:
   - CKV_AWS_374 # restriction géographique : le site doit rester accessible partout
   - CKV2_AWS_61 # cycle de vie : les fichiers du site ne doivent jamais expirer (au contraire des CSV d'import)
   - CKV2_AWS_62 # notifications S3 : personne ne réagit au dépôt d'un fichier du site
+  # --- M7 réseau ---
+  - CKV2_AWS_5 # security group "non attaché" : il l'est, à process_activity, mais à travers 3 modules (network → racine → processing → lambda_function) que checkov ne suit pas

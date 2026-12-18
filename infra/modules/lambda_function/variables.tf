@@ -30,3 +30,16 @@ variable "log_retention_days" {
   type    = number
   default = 7
 }
+
+# M7 : optionnel. Vide = Lambda hors VPC (comme avant). Rempli = Lambda dans ces sous-réseaux.
+variable "subnet_ids" {
+  description = "Sous-réseaux privés où placer les ENI de la fonction (vide = hors VPC)"
+  type        = list(string)
+  default     = [] # quelle valeur par défaut pour « pas de VPC » ? (une liste vide)
+}
+
+variable "security_group_ids" {
+  description = "Security groups posés sur les ENI de la fonction"
+  type        = list(string)
+  default     = []
+}

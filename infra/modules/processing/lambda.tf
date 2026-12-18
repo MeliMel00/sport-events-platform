@@ -28,6 +28,10 @@ module "process_activity" {
   environment = {
     TABLE_NAME = aws_dynamodb_table.activities.name
   }
+
+  # M7 : dans processing, ces valeurs sont arrivées par variables.tf
+  subnet_ids         = var.subnet_ids
+  security_group_ids = var.security_group_ids
 }
 
 # Le branchement : Lambda interroge la file et reçoit les messages par lots
