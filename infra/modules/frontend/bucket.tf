@@ -2,7 +2,7 @@
 # personne ne le lit directement, seul CloudFront y a accès (via OAC, voir cdn.tf).
 
 resource "aws_s3_bucket" "site" {
-  bucket_prefix = "training-events-front-"
+  bucket_prefix = "sport-events-platform-front-"
   force_destroy = true # on détruit tout en fin de session, fichiers compris
 }
 

@@ -73,7 +73,7 @@ resource "aws_lambda_function" "this" {
     }
   }
 
-  # M7 : le bloc vpc_config n'existe que si on a donné des sous-réseaux (même logique que environment ci-dessus)
+  # Le bloc vpc_config n'existe que si on a donné des sous-réseaux (même logique que environment ci-dessus)
   dynamic "vpc_config" {
     for_each = length(var.subnet_ids) > 0 ? [1] : []
     content {
@@ -90,14 +90,14 @@ resource "aws_lambda_function" "this" {
   ]
 
   tracing_config {
-    mode = "Active" # "Active" ou "PassThrough" ?
+    mode = "Active" # trace chaque invocation échantillonnée, même sans trace en amont
   }
 }
 
-# M7 : pour vivre dans un VPC, le service Lambda doit créer / supprimer des ENI au nom de la fonction.
+# Pour vivre dans un VPC, le service Lambda doit créer / supprimer des ENI au nom de la fonction.
 # Politique gérée par AWS : ec2:CreateNetworkInterface, DescribeNetworkInterfaces, DeleteNetworkInterface… (+ logs)
 resource "aws_iam_role_policy_attachment" "vpc" {
-  count = length(var.subnet_ids) > 0 ? 1 : 0 # combien d'exemplaires : avec VPC ? sans VPC ?
+  count = length(var.subnet_ids) > 0 ? 1 : 0 # seulement si la Lambda est dans un VPC
 
   role       = aws_iam_role.this.name
   policy_arn = "arn:aws:iam::aws:policy/service-role/AWSLambdaVPCAccessExecutionRole"

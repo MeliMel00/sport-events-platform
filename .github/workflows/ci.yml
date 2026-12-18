@@ -2,7 +2,7 @@
 name: CI
 
 on:
-  pull_request: # quel événement GitHub déclenche ce workflow ?
+  pull_request:
     branches: [main]
 
 permissions:

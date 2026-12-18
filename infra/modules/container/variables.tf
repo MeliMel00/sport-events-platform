@@ -8,7 +8,7 @@ variable "private_subnet_ids" {
 }
 
 variable "public_subnet_ids" {
-  description = "Où se place l'ALB (partie 4)"
+  description = "Où se place l'ALB"
   type        = list(string)
 }
 

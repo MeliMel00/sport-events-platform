@@ -4,7 +4,7 @@ data "aws_caller_identity" "current" {}
 
 # Le bucket d'import, privé
 resource "aws_s3_bucket" "imports" {
-  bucket_prefix = "training-events-imports-"
+  bucket_prefix = "sport-events-platform-imports-"
   force_destroy = true # dev uniquement : destroy supprime aussi les fichiers
 }
 
@@ -23,7 +23,7 @@ resource "aws_s3_bucket_lifecycle_configuration" "imports" {
     }
 
     noncurrent_version_expiration {
-      noncurrent_days = 7 # M9 : le bucket est versionné, les anciennes versions sont facturées aussi
+      noncurrent_days = 7 # le bucket est versionné, les anciennes versions sont facturées aussi
     }
 
     abort_incomplete_multipart_upload {
@@ -62,7 +62,7 @@ data "aws_iam_policy_document" "import_csv" {
 module "import_csv" {
   source = "../lambda_function"
 
-  name        = "training-events-import-csv"
+  name        = "sport-events-platform-import-csv"
   source_dir  = "${var.src_dir}/import_csv"
   timeout     = 120
   policy_json = data.aws_iam_policy_document.import_csv.json
@@ -75,7 +75,7 @@ module "import_csv" {
 # S3 invoque la Lambda en ASYNCHRONE : sans destination, après 2 nouveaux essais
 # l'événement est jeté en silence (le CSV n'est jamais importé, personne n'est prévenu).
 resource "aws_sqs_queue" "import_failures" {
-  name                      = "training-events-import-failures"
+  name                      = "sport-events-platform-import-failures"
   message_retention_seconds = 1209600 # 14 jours, le maximum
   sqs_managed_sse_enabled   = true
 }

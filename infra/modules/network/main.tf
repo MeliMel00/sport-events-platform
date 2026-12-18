@@ -1,4 +1,4 @@
-# Module network (M7, partie 1) : VPC sur 2 zones, 2 sous-réseaux publics + 2 privés, Internet Gateway, tables de routage.
+# Module network : VPC sur 2 zones, 2 sous-réseaux publics + 2 privés, Internet Gateway, tables de routage.
 # Remplis les ___ . Pas de NAT : le privé n'aura jamais Internet.
 
 locals {
@@ -18,7 +18,7 @@ resource "aws_vpc" "this" {
   enable_dns_support   = true          # indispensables plus tard pour les endpoints
   enable_dns_hostnames = true
 
-  tags = { Name = "training-events" }
+  tags = { Name = "sport-events-platform" }
 }
 
 # Security group par défaut du VPC : on lui retire toutes ses règles (personne ne doit l'utiliser par accident).
@@ -29,12 +29,12 @@ resource "aws_default_security_group" "this" {
 resource "aws_subnet" "this" {
   for_each = local.subnets
 
-  vpc_id                  = aws_vpc.this.id # indice : « Où suis-je ? » → ressource du même module
+  vpc_id                  = aws_vpc.this.id
   cidr_block              = each.value.cidr
   availability_zone_id    = each.value.az
   map_public_ip_on_launch = false # même en public : aucune IP publique automatique
 
-  tags = { Name = "training-events-${each.key}" }
+  tags = { Name = "sport-events-platform-${each.key}" }
 }
 
 resource "aws_internet_gateway" "this" {
@@ -50,14 +50,14 @@ resource "aws_route_table" "public" {
     gateway_id = aws_internet_gateway.this.id
   }
 
-  tags = { Name = "training-events-public" }
+  tags = { Name = "sport-events-platform-public" }
 }
 
-# Table des sous-réseaux privés : seulement la route locale. Les endpoints (partie 2) y ajouteront leurs routes.
+# Table des sous-réseaux privés : seulement la route locale. Les endpoints y ajouteront leurs routes.
 resource "aws_route_table" "private" {
   vpc_id = aws_vpc.this.id
 
-  tags = { Name = "training-events-private" }
+  tags = { Name = "sport-events-platform-private" }
 }
 
 resource "aws_route_table_association" "this" {

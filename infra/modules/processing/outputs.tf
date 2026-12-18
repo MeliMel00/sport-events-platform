@@ -1,4 +1,4 @@
-# Ce que l'étape processing expose (l'étape events en aura besoin au M3)
+# Ce que l'étape processing expose (lu par l'étape events)
 
 output "table_name" {
   value = aws_dynamodb_table.activities.name

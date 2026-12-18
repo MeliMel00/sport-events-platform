@@ -5,5 +5,5 @@ export function toIsoDate(raw: string): string {
   if (Number.isNaN(date.getTime())) {          // une date illisible donne NaN
     throw new Error(`date illisible : ${raw}`);
   }
-  return date.toISOString();                         // quelle méthode donne le format ISO ?
+  return date.toISOString();                         // ISO 8601, en UTC
 }

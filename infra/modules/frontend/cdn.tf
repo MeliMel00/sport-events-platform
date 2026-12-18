@@ -3,7 +3,7 @@
 # OAC = Origin Access Control : CloudFront signe ses requêtes vers S3 (SigV4),
 # ce qui permet au bucket de reconnaître "c'est bien CloudFront".
 resource "aws_cloudfront_origin_access_control" "site" {
-  name                              = "training-events-front"
+  name                              = "sport-events-platform-front"
   origin_access_control_origin_type = "s3"
   signing_behavior                  = "always"
   signing_protocol                  = "sigv4"
@@ -11,7 +11,7 @@ resource "aws_cloudfront_origin_access_control" "site" {
 
 # En-têtes de sécurité ajoutés à chaque réponse : le navigateur applique ces règles.
 resource "aws_cloudfront_response_headers_policy" "security" {
-  name = "training-events-front-security"
+  name = "sport-events-platform-front-security"
 
   security_headers_config {
     strict_transport_security { # HSTS : "ce site, toujours en HTTPS"
@@ -40,7 +40,7 @@ locals {
 
 resource "aws_cloudfront_distribution" "site" {
   enabled             = true
-  comment             = "training-events front"
+  comment             = "sport-events-platform front"
   default_root_object = "index.html"     # la page servie quand on tape juste le nom de domaine
   price_class         = "PriceClass_100" # Europe + Amérique du Nord : le moins cher
 

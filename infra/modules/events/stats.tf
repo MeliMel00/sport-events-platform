@@ -1,12 +1,12 @@
 # L'historique des exécutions en échec (le préfixe vendedlogs évite une politique de ressource)
 resource "aws_cloudwatch_log_group" "stats" {
-  name              = "/aws/vendedlogs/states/training-events-weekly-stats"
+  name              = "/aws/vendedlogs/states/sport-events-platform-weekly-stats"
   retention_in_days = 7
 }
 
 resource "aws_sfn_state_machine" "weekly_stats" {
-  name     = "training-events-weekly-stats"
-  type     = "STANDARD"             # ① STANDARD ou EXPRESS ? (décisions du M3)
+  name     = "sport-events-platform-weekly-stats"
+  type     = "STANDARD"             # exécutions historisées, une seule exécution par démarrage
   role_arn = aws_iam_role.stats.arn # le rôle, écrit en 4c
 
   # À la création, AWS vérifie que le rôle peut écrire les logs : la politique doit exister avant
@@ -41,12 +41,12 @@ resource "aws_sfn_state_machine" "weekly_stats" {
         Type     = "Task"
         Resource = "arn:aws:states:::dynamodb:updateItem" # appel direct à DynamoDB, sans Lambda
         Arguments = {
-          TableName = var.table_name # ② une nouvelle entrée du module
+          TableName = var.table_name
           Key = {
             id = { S = "{% 'stats#' & $week & '#' & $activity.sport.S %}" }
           }
           UpdateExpression         = "ADD #count :one, activity_ids :ids"
-          ConditionExpression      = "NOT contains(activity_ids, :id)" # ③ quelle fonction teste « la liste contient » ?
+          ConditionExpression      = "NOT contains(activity_ids, :id)" # idempotence : une activité n'est comptée qu'une fois
           ExpressionAttributeNames = { "#count" = "count" }
           ExpressionAttributeValues = {
             ":one" = { N = "1" }
@@ -61,7 +61,7 @@ resource "aws_sfn_state_machine" "weekly_stats" {
           BackoffRate     = 2
         }]
         Catch = [{
-          ErrorEquals = ["DynamoDB.ConditionalCheckFailedException"] # ④ l'erreur d'une condition refusée (vue au M2)
+          ErrorEquals = ["DynamoDB.ConditionalCheckFailedException"] # activité déjà comptée
           Next        = "DejaComptee"
         }]
         End = true
@@ -90,7 +90,7 @@ data "aws_iam_policy_document" "stats_assume" {
 }
 
 resource "aws_iam_role" "stats" {
-  name               = "training-events-weekly-stats"
+  name               = "sport-events-platform-weekly-stats"
   assume_role_policy = data.aws_iam_policy_document.stats_assume.json # le document de « qui peut endosser »
 }
 
@@ -137,14 +137,14 @@ data "aws_iam_policy_document" "rule_assume" {
 }
 
 resource "aws_iam_role" "rule_to_stats" {
-  name               = "training-events-rule-to-stats"
+  name               = "sport-events-platform-rule-to-stats"
   assume_role_policy = data.aws_iam_policy_document.rule_assume.json
 }
 
 data "aws_iam_policy_document" "rule_to_stats" {
   statement {
-    actions   = ["states:StartExecution"]                # e
-    resources = [aws_sfn_state_machine.weekly_stats.arn] # le nom ① de ta machine à états (1re ligne de stats.tf)
+    actions   = ["states:StartExecution"] # e
+    resources = [aws_sfn_state_machine.weekly_stats.arn]
   }
 }
 
@@ -155,13 +155,13 @@ resource "aws_iam_role_policy" "rule_to_stats" {
 }
 
 resource "aws_cloudwatch_event_target" "stats" {
-  rule           = aws_cloudwatch_event_rule.activity_recorded.name # la règle existante (nom ①)
-  event_bus_name = aws_cloudwatch_event_bus.training.name           # le NOM du bus
-  arn            = aws_sfn_state_machine.weekly_stats.arn           # la cible : ta machine à états
-  role_arn       = aws_iam_role.rule_to_stats.arn                   # le rôle qui donne le droit de la lancer
+  rule           = aws_cloudwatch_event_rule.activity_recorded.name
+  event_bus_name = aws_cloudwatch_event_bus.activities.name # le NOM du bus
+  arn            = aws_sfn_state_machine.weekly_stats.arn
+  role_arn       = aws_iam_role.rule_to_stats.arn # le rôle qui donne le droit de la lancer
 
   retry_policy {
-    maximum_retry_attempts       = 3    # ton choix, comme pour le Pipe
+    maximum_retry_attempts       = 3    # comme pour le Pipe
     maximum_event_age_in_seconds = 3600 # abandonner après 1 h au lieu de 24 h
   }
 

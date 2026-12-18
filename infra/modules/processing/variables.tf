@@ -8,7 +8,7 @@ variable "queue_arn" {
   type        = string
 }
 
-# M7 : reçues de la racine (qui les tient du module network), transmises au module lambda_function.
+# Reçues de la racine (qui les tient du module network), transmises au module lambda_function.
 variable "subnet_ids" {
   description = "Sous-réseaux privés de process_activity"
   type        = list(string)

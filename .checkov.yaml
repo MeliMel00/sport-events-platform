@@ -11,7 +11,7 @@ skip-check:
   - CKV_AWS_173   # Variables d'env Lambda chiffrées par KMS client : même raison, aucun secret dedans
   - CKV_AWS_338   # Logs gardés 1 an : 7 jours suffisent en formation
   - CKV_AWS_166   # Coffre AWS Backup avec clé KMS client : même raison, la clé gérée par AWS chiffre déjà
-  # Résilience, vue au M9
+  # Résilience
   - CKV_AWS_144   # Réplication S3 inter-région : faite pour les CSV d'import ; le site et les Flow Logs se recréent
   # Déjà couvert autrement
   - CKV_AWS_116   # DLQ sur la Lambda : process_activity a sa DLQ sur la file SQS ; import_csv a une destination en cas d'échec (plus riche qu'une DLQ)
@@ -21,19 +21,19 @@ skip-check:
   - CKV_AWS_272   # Signature du code Lambda : profil Signer + étape de signature en CI, trop lourd ici
   - CKV_AWS_115   # Concurrence réservée : limite du compte à 10, entièrement non réservable
   - CKV_AWS_21    # Versioning : actif sur les CSV d'import et leur copie ; le site est republié par la CI
-  # --- M6 front (S3 + CloudFront) ---
+  # --- Front (S3 + CloudFront) ---
   - CKV_AWS_68 # WAF : au moins ~6 $/mois, hors budget d'un projet de formation
   - CKV2_AWS_47 # règles WAF Log4j : pas de WAF (voir CKV_AWS_68)
   - CKV_AWS_174 # TLS 1.2 minimum : impossible avec le certificat par défaut *.cloudfront.net (pas de domaine à nous)
   - CKV2_AWS_42 # certificat personnalisé : demande un nom de domaine
   - CKV_AWS_86 # journaux d'accès CloudFront : demandent un 2e bucket (même raison que CKV_AWS_18)
-  - CKV_AWS_310 # bascule d'origine : sujet du jalon M9 (résilience)
+  - CKV_AWS_310 # bascule d'origine : une seule origine S3, le site se republie depuis la CI
   - CKV_AWS_374 # restriction géographique : le site doit rester accessible partout
   - CKV2_AWS_61 # cycle de vie : les fichiers du site ne doivent jamais expirer (au contraire des CSV d'import)
   - CKV2_AWS_62 # notifications S3 : personne ne réagit au dépôt d'un fichier du site
-  # --- M7 réseau ---
+  # --- Réseau ---
   - CKV2_AWS_5 # security group "non attaché" : il l'est, à process_activity, mais à travers 3 modules (network → racine → processing → lambda_function) que checkov ne suit pas
-  # --- M8 conteneurs (labo ALB + Fargate, détruit dans la séance) ---
+  # --- Conteneurs (ALB + Fargate, détruits après usage) ---
   - CKV_AWS_2 # listener HTTPS : un certificat ACM demande un nom de domaine, que le projet n'a pas
   - CKV_AWS_103 # TLS 1.2 : même raison, pas de listener HTTPS
   - CKV2_AWS_20 # redirection HTTP → HTTPS : même raison

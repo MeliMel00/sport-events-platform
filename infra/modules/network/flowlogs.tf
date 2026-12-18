@@ -1,8 +1,8 @@
-# M7, partie 4a : VPC Flow Logs → S3 (le temps de la séance). Remplis les ___ .
+# VPC Flow Logs → S3
 # Une ligne par connexion : version compte eni ip_source ip_dest port_src port_dest protocole paquets octets début fin ACCEPT/REJECT statut
 
 resource "aws_s3_bucket" "flow_logs" {
-  bucket_prefix = "training-events-flow-logs-"
+  bucket_prefix = "sport-events-platform-flow-logs-"
   force_destroy = true # détruit avec le reste, même plein
 }
 
@@ -45,7 +45,7 @@ resource "aws_s3_bucket_versioning" "flow_logs" {
   }
 }
 
-# Qui écrit les Flow Logs dans le bucket ? Un service AWS, pas toi.
+# Qui écrit les Flow Logs dans le bucket ? Un service AWS.
 data "aws_iam_policy_document" "flow_logs_bucket" {
   statement {
     sid       = "AWSLogDeliveryWrite"
@@ -54,10 +54,10 @@ data "aws_iam_policy_document" "flow_logs_bucket" {
 
     principals {
       type        = "Service"
-      identifiers = ["delivery.logs.amazonaws.com"] # le service de LIVRAISON des logs (indice : livrer = ?)
+      identifiers = ["delivery.logs.amazonaws.com"] # service de livraison des logs
     }
 
-    # Anti « confused deputy » (vu au M4) : seulement pour NOTRE compte
+    # Anti « confused deputy » : seulement pour NOTRE compte
     condition {
       test     = "StringEquals"
       variable = "aws:SourceAccount" # le compte à l'ORIGINE de la demande (≠ ResourceAccount de l'endpoint S3)
@@ -86,7 +86,7 @@ data "aws_iam_policy_document" "flow_logs_bucket" {
   }
 
   statement {
-    sid     = "TLSOnly" # comme le bucket d'import (M4)
+    sid     = "TLSOnly" # comme le bucket d'import
     effect  = "Deny"
     actions = ["s3:*"]
     resources = [
@@ -114,8 +114,8 @@ resource "aws_s3_bucket_policy" "flow_logs" {
 
 resource "aws_flow_log" "this" {
   vpc_id               = aws_vpc.this.id
-  traffic_type         = "ALL"                       # ACCEPT, REJECT ou ALL ? On veut voir les deux.
-  log_destination_type = "s3"                        # cloud-watch-logs ou s3 ?
+  traffic_type         = "ALL" # ACCEPT, REJECT ou ALL ? On veut voir les deux.
+  log_destination_type = "s3"
   log_destination      = aws_s3_bucket.flow_logs.arn # S3 veut l'ARN du bucket, pas son nom
 
   max_aggregation_interval = 60 # une ligne par minute au lieu de 10 : on voit le test plus vite
