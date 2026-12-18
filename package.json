@@ -6,7 +6,8 @@
     "build": "rm -rf dist && esbuild src/*/handler.ts --bundle --platform=node --target=node24 --format=esm --outdir=dist --out-extension:.js=.mjs --external:@aws-sdk/*",
     "typecheck": "tsc",
     "test": "node --test tests/*.test.ts",
-    "check": "npm run typecheck && npm test && npm run build"
+    "check": "npm run typecheck && npm test && npm run build",
+    "build:stats": "rm -rf dist-stats && esbuild src/stats_api/server.ts --bundle --platform=node --target=node24 --format=esm --outfile=dist-stats/server.mjs --banner:js=\"import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);\""
   },
   "engines": {
     "node": ">=24"

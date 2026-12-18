@@ -18,3 +18,6 @@ infra/modules/**/.terraform.lock.hcl
 
 # Notes personnelles, dans un dépôt privé séparé
 docs/
+
+# M8 : bundle du conteneur stats_api
+dist-stats/
