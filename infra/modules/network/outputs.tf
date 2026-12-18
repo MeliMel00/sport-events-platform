@@ -19,5 +19,5 @@ output "lambda_security_group_id" {
 
 # M8 : l'ALB se place dans les sous-réseaux PUBLICS
 output "public_subnet_ids" {
-  value = [for key, subnet in aws_subnet.this : subnet.id] # ① la même expression que private_subnet_ids, mais en gardant les PUBLICS
+  value = [for key, subnet in aws_subnet.this : subnet.id if local.subnets[key].public] # ① la même expression que private_subnet_ids, mais en gardant les PUBLICS
 }
