@@ -23,8 +23,8 @@ data "aws_iam_policy_document" "dynamodb_endpoint" {
       type        = "*"
       identifiers = ["*"]
     }
-    actions   = ["dynamodb:PutItem"] # la/les action(s) DynamoDB qu'utilise process_activity (regarde son rôle dans modules/processing)
-    resources = [var.table_arn]      # uniquement notre table
+    actions   = ["dynamodb:PutItem", "dynamodb:Scan"] # la/les action(s) DynamoDB qu'utilise process_activity (regarde son rôle dans modules/processing)
+    resources = [var.table_arn]                       # uniquement notre table
   }
 }
 
