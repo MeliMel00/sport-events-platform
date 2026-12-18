@@ -93,7 +93,7 @@ main ul:not(.steps) li { margin: 6px 0; }
 <div class="layout">
 <nav aria-label="Fiches">
   <div class="brand">Fiches de révision</div>
-  <div class="sub">training-events · M0 à M6 · <a href="index.html">← carnet</a></div>
+  <div class="sub">training-events · M0 à M7 · <a href="index.html">← carnet</a></div>
   <ol id="toc">
     <li><a href="#mode"><span>·</span>Mode d'emploi</a></li>
     <li><a href="#m0"><span>M0</span>Socle : Lambda, IAM, logs</a></li>
@@ -103,6 +103,7 @@ main ul:not(.steps) li { margin: 6px 0; }
     <li><a href="#m4"><span>M4</span>Observer et sécuriser</a></li>
     <li><a href="#m5"><span>M5</span>CI/CD</a></li>
     <li><a href="#m6"><span>M6</span>Front : CloudFront, Cognito</a></li>
+    <li><a href="#m7"><span>M7</span>Réseau : VPC, endpoints</a></li>
     <li><a href="#terraform"><span>TF</span>Terraform, les réflexes</a></li>
     <li><a href="#reflexes"><span>★</span>Les 12 réflexes</a></li>
     <li><a href="quiz.html"><span>?</span>Questionnaire →</a></li>
@@ -273,6 +274,40 @@ main ul:not(.steps) li { margin: 6px 0; }
   <details><summary>Pourquoi l'app client Angular n'a-t-elle pas de secret ?</summary><div class="answer">Tout ce qui est dans le code d'un front est lisible par n'importe quel visiteur. Un secret n'y resterait pas secret. Le flux « code » + PKCE protège l'échange sans secret.</div></details>
   <details><summary>Issuer ou audience : lequel vérifie que le jeton vient de <i>notre</i> Cognito ?</summary><div class="answer">L'<b>issuer</b> (qui a imprimé le billet). L'audience vérifie qu'il a été fait pour <i>notre</i> app client (pour quel concert).</div></details>
   <details><summary>L'appel marche avec curl mais le navigateur affiche une erreur CORS. Pourquoi ?</summary><div class="answer">CORS est appliqué par le navigateur, pas par l'API. Il faut que l'API autorise l'origine du site (<code>cors_configuration.allow_origins</code>) et l'en-tête <code>authorization</code>.</div></details>
+</section>
+
+<section id="m7">
+  <div class="eyebrow">M7 · Réseau</div>
+  <h2>VPC sur 2 zones, gateway endpoints, Lambda dans le VPC</h2>
+  <p>Schéma annoté : <a href="vpc.html">fiche visuelle du VPC</a>.</p>
+  <h3>L'essentiel</h3>
+  <ul>
+    <li><b>VPC</b> : ton réseau privé dans une région (<code>10.0.0.0/16</code> = 65 536 adresses). On le découpe en <b>sous-réseaux</b>, chacun dans <b>une</b> zone.</li>
+    <li><b>Public ou privé</b> : ce n'est pas une option du sous-réseau. Il est public si <b>la table de routage qui lui est associée</b> a une route <code>0.0.0.0/0 → Internet Gateway</code>.</li>
+    <li><b>2 zones</b> = haute disponibilité : si une zone tombe, la Lambda tourne dans l'autre. Épingler par <b>ID</b> de zone (<code>euw3-az1</code>) : les noms (<code>eu-west-3a</code>) diffèrent d'un compte à l'autre.</li>
+    <li><b>Lambda dans un VPC</b> : elle reçoit une ENI dans chaque sous-réseau donné (droits <code>ec2:CreateNetworkInterface</code>…, politique <code>AWSLambdaVPCAccessExecutionRole</code>). Seuls ses appels <b>sortants</b> passent par le VPC ; son invocation (SQS → service Lambda), ses logs et X-Ray passent par AWS.</li>
+    <li><b>Sous-réseau privé</b> : pas d'Internet. Tout service AWS sans endpoint (SQS, SNS…) appelé depuis le code part en <b>timeout</b>. Solutions : endpoint (Gateway ou Interface) ou NAT (~35 $/mois).</li>
+    <li><b>DynamoDB et S3 ne sont pas dans le VPC</b> : ce sont des services AWS, joignables depuis partout avec IAM. Ce qui est vraiment « dans » un VPC : RDS, ElastiCache, EC2, ECS.</li>
+    <li><b>Politique d'endpoint</b> : filtre ce qui <b>traverse</b> l'endpoint, s'ajoute à IAM. La Step Function et le Pipe (hors VPC) n'y passent jamais.</li>
+    <li><b>Flow Logs</b> : une ligne par connexion (IP, port, ACCEPT/REJECT). Ils montrent les refus du security group ou de la NACL, <b>pas</b> une route manquante (paquet jeté sans trace) → table de routage ou Reachability Analyzer.</li>
+  </ul>
+  <h3>Gateway ou Interface ?</h3>
+  <div class="table-wrap"><table>
+    <tr><th></th><th>Gateway endpoint</th><th>Interface endpoint (PrivateLink)</th></tr>
+    <tr><td>Services</td><td>S3 et DynamoDB seulement</td><td>presque tous (SQS, SNS, Secrets Manager…)</td></tr>
+    <tr><td>Fonctionnement</td><td>une <b>route</b> vers une prefix list</td><td>une <b>ENI</b> avec une IP privée + DNS privé</td></tr>
+    <tr><td>Prix</td><td>gratuit</td><td>~0,01 $/h par zone + données</td></tr>
+    <tr><td>Depuis on-premise (VPN)</td><td>non</td><td>oui</td></tr>
+  </table></div>
+  <h3>Security group ou NACL ?</h3>
+  <div class="table-wrap"><table>
+    <tr><th></th><th>Security group</th><th>NACL</th></tr>
+    <tr><td>Posé sur</td><td>une ENI (Lambda, instance)</td><td>un sous-réseau</td></tr>
+    <tr><td>État</td><td><b>stateful</b> : la réponse revient seule</td><td><b>stateless</b> : autoriser aussi le retour (ports éphémères 1024-65535)</td></tr>
+    <tr><td>Règles</td><td>autorisations seulement</td><td>autoriser <b>et</b> refuser, par numéro croissant</td></tr>
+  </table></div>
+  <h3>Le scénario de panne (testé)</h3>
+  <p>Route DynamoDB retirée → <code>PutItem</code> sans chemin → timeout 10 s → SQS redonne le message après 60 s (visibilité) → 3 réceptions (<code>maxReceiveCount</code>) → DLQ → alarme. La Lambda elle-même ne réessaie jamais avec une source SQS : c'est la file.</p>
 </section>
 
 <section id="terraform">

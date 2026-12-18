@@ -177,6 +177,7 @@ main ul:not(.steps) li { margin: 6px 0; }
     <li class="nav-group"><a class="group-link" href="#m7"><span>M7</span>Le réseau</a>
       <ol>
         <li><a href="#m7"><span>1</span>Préparer le jalon</a></li>
+        <li><a href="#m7-fait"><span>2</span>VPC, endpoints, Lambda dans le VPC</a></li>
       </ol>
     </li>
     <li class="nav-group"><a class="group-link" href="#suite"><span>→</span>La suite</a></li>
@@ -1771,17 +1772,48 @@ SQS ──▶ service Lambda (hors VPC) ──▶ invoque la fonction dans le VP
   <p>Fiche visuelle : <a href="vpc.html">le VPC du M7 expliqué avec un schéma annoté</a>.</p>
 </section>
 
+<section id="m7-fait">
+  <div class="eyebrow">M7 · 18 décembre</div>
+  <h2>Le réseau : VPC sur 2 zones, endpoints, Lambda dans le VPC</h2>
+  <p>Décisions : <code>process_activity</code> seule dans le VPC, sous-réseaux publics vides (pour le M8), pas de NAT, X-Ray observé d'abord, Flow Logs vers S3. Notions résumées dans la <a href="revision.html#m7">fiche M7</a>, schéma dans la <a href="vpc.html">fiche visuelle</a>.</p>
+  <div class="table-wrap"><table>
+    <tr><th>Partie</th><th>Ce qui a été fait</th><th>À retenir</th></tr>
+    <tr><td>1. Le VPC</td><td>Module <code>network</code> : VPC <code>10.0.0.0/16</code>, zones épinglées par ID (<code>euw3-az1</code>, <code>euw3-az2</code>), 2 sous-réseaux publics + 2 privés (<code>for_each</code> sur une map), IGW, une table publique et une privée, security group par défaut vidé</td><td>Public = la table associée a <code>0.0.0.0/0 → IGW</code>. Nom de zone ≠ ID de zone</td></tr>
+    <tr><td>2. Les endpoints</td><td>Gateway endpoints DynamoDB (politique : <code>PutItem</code> sur la table) et S3 (<code>aws:ResourceAccount</code> = notre compte), routes dans la table <b>privée</b></td><td>Un endpoint gateway = une route, gratuite. Sa politique filtre ce qui le <b>traverse</b>, en plus d'IAM</td></tr>
+    <tr><td>3. Lambda dans le VPC</td><td>Security group sans entrée, sortie TCP 443 vers la prefix list DynamoDB. <code>vpc_config</code> optionnel dans <code>lambda_function</code> + <code>AWSLambdaVPCAccessExecutionRole</code>. Branchement <code>network</code> ↔ racine ↔ <code>processing</code> ↔ <code>lambda_function</code></td><td>Racine : <code>module.x.sortie</code>. Dans un module : <code>var.nom</code> de <b>son</b> <code>variables.tf</code></td></tr>
+    <tr><td>4. Flow Logs et tests</td><td>Flow Logs (ALL, 60 s) vers un bucket S3 privé, TLS seulement, 7 jours, livraison limitée par <code>aws:SourceAccount</code>. Route cassée puis remise</td><td>Une route manquante ne laisse <b>aucune</b> trace dans les Flow Logs</td></tr>
+  </table></div>
+  <h3>Tests</h3>
+  <div class="table-wrap"><table>
+    <tr><th>Test</th><th>Résultat</th></tr>
+    <tr><td>Activité depuis le site, Lambda dans le VPC</td><td>✅ enregistrée dans DynamoDB, Step Function SUCCEEDED</td></tr>
+    <tr><td>Logs et X-Ray sans endpoint</td><td>✅ ils arrivent : c'est le service Lambda qui les envoie, pas le réseau du VPC</td></tr>
+    <tr><td>Route DynamoDB retirée</td><td>✅ 3 réceptions à 60 s d'écart, timeout 10 s chacune → DLQ → alarme. Route remise + message renvoyé → <code>saved</code></td></tr>
+    <tr><td>Flow Logs</td><td>✅ <code>10.0.11.x → IP DynamoDB :443 ACCEPT</code>, aucun REJECT pendant la panne</td></tr>
+    <tr><td>Coût</td><td>✅ aucun NAT, aucune IP publique, aucun endpoint Interface : 0 $</td></tr>
+  </table></div>
+  <h3>Les erreurs utiles</h3>
+  <ul>
+    <li><code>.vpc_id</code> au lieu de <code>.id</code> pour l'IGW et les tables : <code>validate</code> ne le voit pas (l'attribut existe), seul AWS l'aurait refusé.</li>
+    <li>Changer le mauvais côté du <code>=</code> (<code>availability_zone = each.value.id</code>) : à gauche l'argument AWS, à droite la clé de <b>ta</b> map.</li>
+    <li><code>service_name</code> copié du bloc S3, route de l'endpoint côté public, <code>"S3"</code> en majuscules (refusé : valeurs AWS sensibles à la casse).</li>
+    <li>Branchement : noms des <b>sorties</b> de <code>network</code> utilisés dans <code>lambda_function</code>. Chaque dossier ne connaît que <b>ses</b> noms.</li>
+    <li>Compris en route : l'utilité d'un VPC pour du serverless (isoler, empêcher la fuite, et surtout joindre ce qui n'existe que dans un réseau : RDS, ECS au M8), et que la table DynamoDB n'est <b>pas</b> dans le VPC.</li>
+  </ul>
+</section>
+
 <section id="suite">
   <div class="eyebrow">Et après</div>
   <h2>La suite</h2>
   <ul class="steps">
     <li><span class="tag ok">Terminé</span><div>M5 : CI/CD (<a href="#m5-fait">bilan</a>), destination en cas d'échec pour <code>import_csv</code> + alarme, README. Réviser avec les <a href="revision.html">fiches</a>.</div></li>
     <li><span class="tag ok">Terminé</span><div>M6 : front Angular, CloudFront + OAC, Cognito, JWT (<a href="#m6-fait">bilan</a>, <a href="revision.html#m6">fiche</a>).</div></li>
-    <li><span class="tag now">Prochain</span><div>M7 : VPC sur 2 zones sans NAT, points de terminaison de passerelle (<a href="#m7">préparation</a>). Puis M8 (ALB, ECS), M9 (résilience), M10 à M12 (Bedrock, RAG, agent).</div></li>
+    <li><span class="tag ok">Terminé</span><div>M7 : VPC sur 2 zones sans NAT, gateway endpoints, Lambda dans le VPC, Flow Logs (<a href="#m7-fait">bilan</a>, <a href="revision.html#m7">fiche</a>, <a href="vpc.html">schéma</a>).</div></li>
+    <li><span class="tag now">Prochain</span><div>M8 : ALB + ECS Fargate dans les sous-réseaux du M7, labo détruit dans la séance. Puis M9 (résilience), M10 à M12 (Bedrock, RAG, agent).</div></li>
     <li><span class="tag">Fin février</span><div>Formation « Architecture sur AWS » avec passage de certification, probablement la SAA-C03.</div></li>
     <li><span class="tag">À faire</span><div>Tester l'import avec ton vrai export Strava.</div></li>
   </ul>
-  <footer>Dernière mise à jour : 17 décembre 2026 (M6). Ce carnet ne contient ni ID de compte, ni email, ni secret.</footer>
+  <footer>Dernière mise à jour : 18 décembre 2026 (M7). Ce carnet ne contient ni ID de compte, ni email, ni secret.</footer>
 </section>
 </main>
 </div>

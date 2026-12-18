@@ -115,7 +115,7 @@ main ul:not(.steps) li { margin: 6px 0; }
 
 <main style="max-width: 820px; margin: 0 auto;">
 <section>
-  <div class="eyebrow">training-events · M0 à M6 · <a href="revision.html">← fiches</a> · <a href="index.html">carnet</a></div>
+  <div class="eyebrow">training-events · M0 à M7 · <a href="revision.html">← fiches</a> · <a href="index.html">carnet</a></div>
   <h1>Questionnaire</h1>
   <p class="lead">Une question à la fois, l'explication juste après. Les questions et les réponses sont mélangées à chaque partie.</p>
   <div class="quiz-bar" id="filters"></div>
@@ -226,6 +226,28 @@ const Q = [
   { m: "M6", q: "L'appel à l'API marche avec curl, mais le navigateur affiche une erreur CORS. Pourquoi ?",
     a: ["CORS est appliqué par le navigateur : l'API doit autoriser l'origine du site", "Le jeton JWT est expiré", "curl contourne l'authorizer", "CloudFront bloque l'API"],
     w: "Le navigateur envoie d'abord une requête OPTIONS (preflight). Sans allow-origin pour le site (cors_configuration), il bloque. curl ne fait pas ce contrôle." },
+  // M7
+  { m: "M7", q: "Qu'est-ce qui rend un sous-réseau « public » ?",
+    a: ["Sa table de routage associée a une route 0.0.0.0/0 vers une Internet Gateway", "Une Internet Gateway attachée au VPC", "map_public_ip_on_launch = true", "Un security group qui autorise 0.0.0.0/0"],
+    w: "L'IGW est attachée au VPC entier : elle ne sert qu'aux sous-réseaux dont la table y envoie le trafic. Sans IP publique, même un sous-réseau public ne donne pas Internet à une Lambda." },
+  { m: "M7", q: "Une Lambda dans un sous-réseau privé (sans NAT) doit écrire dans DynamoDB. Solution gratuite ?",
+    a: ["Un gateway endpoint DynamoDB, avec sa route dans la table des sous-réseaux privés", "Un interface endpoint DynamoDB", "Une NAT Gateway", "Mettre la table DynamoDB dans le VPC"],
+    w: "Gateway endpoint = une route vers la prefix list de DynamoDB, gratuite. La table n'est jamais « dans » un VPC." },
+  { m: "M7", q: "La même Lambda doit aussi envoyer un message dans SQS. Que se passe-t-il ?",
+    a: ["Timeout : pas de chemin vers SQS sans interface endpoint ou NAT", "Ça marche : SQS a un gateway endpoint gratuit", "Ça marche : le rôle IAM suffit", "Erreur AccessDenied immédiate"],
+    w: "Seuls S3 et DynamoDB ont des gateway endpoints. Pour SQS : interface endpoint (~0,01 $/h par zone) ou NAT." },
+  { m: "M7", q: "La route de l'endpoint DynamoDB a été mise dans la table des sous-réseaux PUBLICS. La Lambda est dans les privés. Résultat ?",
+    a: ["Timeout : un sous-réseau ne lit que SA table de routage", "Ça marche : les routes valent pour tout le VPC", "Ça marche via l'Internet Gateway", "AccessDenied de la politique d'endpoint"],
+    w: "Une route ne sert qu'aux sous-réseaux associés à sa table. Le panneau est dans un couloir où la Lambda ne passe pas." },
+  { m: "M7", q: "Pourquoi le security group de process_activity n'a-t-il aucune règle d'entrée ?",
+    a: ["Personne n'ouvre de connexion vers elle (le service Lambda l'invoque) et le SG est stateful : les réponses reviennent seules", "AWS ajoute une règle d'entrée automatiquement", "Les NACL gèrent l'entrée", "C'est une erreur, il faut autoriser 443 en entrée"],
+    w: "Stateful : une connexion sortante autorisée laisse revenir sa réponse. Une NACL, stateless, demanderait aussi une règle pour le retour." },
+  { m: "M7", q: "Route DynamoDB retirée, message dans la file SQS (maxReceiveCount = 3). Combien de fois la Lambda le traite-t-elle avant la DLQ ?",
+    a: ["3 fois, espacées du délai de visibilité de la file", "1 fois, puis la Lambda réessaie 2 fois", "0 fois", "Indéfiniment"],
+    w: "Avec une source SQS, la Lambda ne réessaie pas elle-même : le message redevient visible et est relu. Au 3e échec, SQS le déplace dans la DLQ." },
+  { m: "M7", q: "Pendant la panne de route, les Flow Logs ne montrent aucun REJECT. Pourquoi ?",
+    a: ["Sans route, le paquet est jeté avant le security group : rien n'est journalisé", "Les Flow Logs ne journalisent que ACCEPT", "Les Flow Logs sont en retard d'une heure", "Le trafic passait par l'Internet Gateway"],
+    w: "Les Flow Logs montrent les refus du SG ou de la NACL. Une route manquante se diagnostique dans la table de routage ou avec Reachability Analyzer." },
   // Terraform
   { m: "TF", q: "resource \"aws_cloudwatch_log_group\" \"stats\" { name = \"/aws/vendedlogs/states/weekly\" }. Comment référencer son ARN ?",
     a: ["aws_cloudwatch_log_group.stats.arn", "aws_cloudwatch_log_group./aws/vendedlogs/states/weekly.arn", "stats.arn", "aws_cloudwatch_log_group.this.arn"],
