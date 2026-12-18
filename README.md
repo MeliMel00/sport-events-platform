@@ -123,7 +123,7 @@ terraform -chdir=infra output -raw front_url                 # se connecter, env
 aws s3 cp samples/activities.csv "s3://$(terraform -chdir=infra output -raw imports_bucket)/"
 ```
 
-Scénarios vérifiés sur AWS : connexion Cognito puis activité enregistrée depuis le site, 401 sans jeton, bucket du site en direct 403, CORS refusé aux autres origines, doublon ignoré, message invalide → DLQ → alarme, CSV invalide → file d'échecs → alarme, Step Function cassée → alarme, HTTP refusé sur le bucket, une tâche ECS arrêtée → `/health` répond toujours et le service revient à 2 tâches, déploiement et destruction complets depuis GitHub.
+Scénarios vérifiés sur AWS : connexion Cognito puis activité enregistrée depuis le site, 401 sans jeton, bucket du site en direct 403, CORS refusé aux autres origines, doublon ignoré, message invalide → DLQ → alarme, CSV invalide → file d'échecs → alarme, Step Function cassée → alarme, HTTP refusé sur le bucket, une tâche ECS arrêtée → `/health` répond toujours et le service revient à 2 tâches, lignes supprimées puis retrouvées avec PITR, CSV répliqué en Irlande et conservé après suppression de l'original, déploiement et destruction complets depuis GitHub.
 
 ## Coûts
 
@@ -144,4 +144,4 @@ Sans NAT ni clé KMS client. La partie serverless est à la demande. La partie c
 
 ## Feuille de route
 
-M0 à M8 faits (socle, ingestion, traitement, événements, observabilité et sécurité, CI/CD, front + Cognito, réseau VPC sans NAT, conteneurs ECS Fargate derrière un ALB). Ensuite : résilience (PITR, sauvegardes, réplication), puis Bedrock (résumé coach de la semaine), RAG et agent.
+M0 à M9 faits (socle, ingestion, traitement, événements, observabilité et sécurité, CI/CD, front + Cognito, réseau VPC sans NAT, conteneurs ECS Fargate derrière un ALB, résilience : PITR, AWS Backup, réplication S3). Ensuite : Bedrock (résumé coach de la semaine), RAG et agent.

@@ -72,7 +72,7 @@ npm test                                                     # local tests, no A
 gh workflow run deploy.yml -f action=destroy -f confirm=destroy
 ```
 
-Verified on AWS: Cognito sign-in then an activity saved from the site, 401 without a token, direct bucket access 403, CORS refused for other origins, duplicate ignored, invalid message → DLQ → alarm, invalid CSV → failure queue → alarm, broken state machine → alarm, plain HTTP refused on the bucket, one ECS task stopped → `/health` keeps answering and the service returns to 2 tasks, full deploy and destroy from GitHub.
+Verified on AWS: Cognito sign-in then an activity saved from the site, 401 without a token, direct bucket access 403, CORS refused for other origins, duplicate ignored, invalid message → DLQ → alarm, invalid CSV → failure queue → alarm, broken state machine → alarm, plain HTTP refused on the bucket, one ECS task stopped → `/health` keeps answering and the service returns to 2 tasks, deleted rows recovered with PITR, CSV replicated to Ireland and kept after the original is deleted, full deploy and destroy from GitHub.
 
 ## Cost
 
@@ -80,4 +80,4 @@ No NAT and no customer KMS key. The serverless part is on demand. The container 
 
 ## Roadmap
 
-M0 to M8 done (foundation, ingestion, processing, events, observability and security, CI/CD, front end + Cognito, VPC without NAT, ECS Fargate containers behind an ALB). Next: resilience (PITR, backups, replication), then Bedrock (weekly coach summary), RAG and an agent.
+M0 to M9 done (foundation, ingestion, processing, events, observability and security, CI/CD, front end + Cognito, VPC without NAT, ECS Fargate containers behind an ALB, resilience: PITR, AWS Backup, S3 replication). Next: Bedrock (weekly coach summary), RAG and an agent.
