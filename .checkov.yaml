@@ -10,9 +10,9 @@ skip-check:
   - CKV_AWS_158   # Logs chiffrés par KMS client : même raison
   - CKV_AWS_173   # Variables d'env Lambda chiffrées par KMS client : même raison, aucun secret dedans
   - CKV_AWS_338   # Logs gardés 1 an : 7 jours suffisent en formation
+  - CKV_AWS_166   # Coffre AWS Backup avec clé KMS client : même raison, la clé gérée par AWS chiffre déjà
   # Résilience, vue au M9
-  - CKV_AWS_28    # PITR DynamoDB : table détruite à chaque session, rien à restaurer
-  - CKV_AWS_144   # Réplication S3 inter-région : prévue au M9
+  - CKV_AWS_144   # Réplication S3 inter-région : faite pour les CSV d'import ; le site et les Flow Logs se recréent
   # Déjà couvert autrement
   - CKV_AWS_116   # DLQ sur la Lambda : process_activity a sa DLQ sur la file SQS ; import_csv a une destination en cas d'échec (plus riche qu'une DLQ)
   - CKV_AWS_26    # SNS chiffré : la clé gérée par AWS empêche EventBridge et CloudWatch de publier (emails perdus en silence), une clé client coûte 1 $/mois
@@ -20,7 +20,7 @@ skip-check:
   # Pas adapté au projet
   - CKV_AWS_272   # Signature du code Lambda : profil Signer + étape de signature en CI, trop lourd ici
   - CKV_AWS_115   # Concurrence réservée : limite du compte à 10, entièrement non réservable
-  - CKV_AWS_21    # Versioning du bucket d'import : le CSV est une copie de l'export Strava, on le redépose
+  - CKV_AWS_21    # Versioning : actif sur les CSV d'import et leur copie ; le site est republié par la CI
   # --- M6 front (S3 + CloudFront) ---
   - CKV_AWS_68 # WAF : au moins ~6 $/mois, hors budget d'un projet de formation
   - CKV2_AWS_47 # règles WAF Log4j : pas de WAF (voir CKV_AWS_68)

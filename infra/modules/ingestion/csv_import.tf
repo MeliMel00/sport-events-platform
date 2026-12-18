@@ -22,6 +22,10 @@ resource "aws_s3_bucket_lifecycle_configuration" "imports" {
       days = 30
     }
 
+    noncurrent_version_expiration {
+      noncurrent_days = 7 # M9 : le bucket est versionné, les anciennes versions sont facturées aussi
+    }
+
     abort_incomplete_multipart_upload {
       days_after_initiation = 1 # uploads interrompus : invisibles mais facturés
     }

@@ -10,4 +10,10 @@ resource "aws_dynamodb_table" "activities" {
     name = "id"
     type = "S" # S = chaîne, N = nombre, B = binaire
   }
+
+  # M9 : PITR, pour restaurer la table à n'importe quelle seconde passée
+  point_in_time_recovery {
+    enabled                 = true # ① activé ou pas ?
+    recovery_period_in_days = 1    # ② jusqu'où revenir en arrière : de 1 à 35 jours (labo détruit dans la séance)
+  }
 }
