@@ -79,4 +79,4 @@ Everything is on demand, with no NAT, no customer KMS key and no public IP: a fe
 
 ## Roadmap
 
-M0 to M7 done (foundation, ingestion, processing, events, observability and security, CI/CD, front end + Cognito, VPC without NAT). Next: resilience (PITR, backups, replication), then Bedrock (weekly coach summary), RAG and an agent.
+M0 to M8 done (foundation, ingestion, processing, events, observability and security, CI/CD, front end + Cognito, VPC without NAT, ECS Fargate containers behind an ALB). Next: resilience (PITR, backups, replication), then Bedrock (weekly coach summary), RAG and an agent.

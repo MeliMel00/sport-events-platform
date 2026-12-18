@@ -142,4 +142,4 @@ Tout est à la demande, sans NAT, sans clé KMS client, sans IP publique : quelq
 
 ## Feuille de route
 
-M0 à M7 faits (socle, ingestion, traitement, événements, observabilité et sécurité, CI/CD, front + Cognito, réseau VPC sans NAT). Ensuite : résilience (PITR, sauvegardes, réplication), puis Bedrock (résumé coach de la semaine), RAG et agent.
+M0 à M8 faits (socle, ingestion, traitement, événements, observabilité et sécurité, CI/CD, front + Cognito, réseau VPC sans NAT, conteneurs ECS Fargate derrière un ALB). Ensuite : résilience (PITR, sauvegardes, réplication), puis Bedrock (résumé coach de la semaine), RAG et agent.
