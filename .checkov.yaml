@@ -11,6 +11,7 @@ skip-check:
   - CKV_AWS_173   # Variables d'env Lambda chiffrées par KMS client : même raison, aucun secret dedans
   - CKV_AWS_338   # Logs gardés 1 an : 7 jours suffisent en formation
   - CKV_AWS_166   # Coffre AWS Backup avec clé KMS client : même raison, la clé gérée par AWS chiffre déjà
+  - CKV_AWS_297   # Scheduler avec clé KMS client : même raison, la clé gérée par AWS chiffre déjà
   # Résilience
   - CKV_AWS_144   # Réplication S3 inter-région : faite pour les CSV d'import ; le site et les Flow Logs se recréent
   # Déjà couvert autrement

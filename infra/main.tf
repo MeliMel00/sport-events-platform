@@ -60,6 +60,8 @@ module "monitoring" {
   process_function_name = module.processing.function_name
   pipe_name             = module.events.pipe_name
   state_machine_arn     = module.events.state_machine_arn
+
+  summary_state_machine_arn = module.events.summary_state_machine_arn
 }
 
 module "frontend" {

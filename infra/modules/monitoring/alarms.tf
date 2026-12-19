@@ -86,3 +86,18 @@ resource "aws_cloudwatch_metric_alarm" "sfn_failed" {
   alarm_actions       = [aws_sns_topic.alerts.arn]
   treat_missing_data  = "notBreaching"
 }
+
+# Le résumé du lundi a échoué
+resource "aws_cloudwatch_metric_alarm" "summary_failed" {
+  alarm_name          = "sport-events-platform-weekly-summary-failed"
+  namespace           = "AWS/States"
+  metric_name         = "ExecutionsFailed"
+  dimensions          = { StateMachineArn = var.summary_state_machine_arn }
+  statistic           = "Sum"
+  period              = 60
+  evaluation_periods  = 1
+  comparison_operator = "GreaterThanThreshold"
+  threshold           = 0
+  alarm_actions       = [aws_sns_topic.alerts.arn]
+  treat_missing_data  = "notBreaching"
+}

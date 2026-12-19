@@ -33,3 +33,7 @@ variable "state_machine_arn" {
   type        = string
 }
 
+variable "summary_state_machine_arn" {
+  description = "ARN de la machine à états weekly_summary, à surveiller"
+  type        = string
+}
