@@ -8,3 +8,7 @@ output "pipe_name" {
 output "state_machine_arn" {
   value = aws_sfn_state_machine.weekly_stats.arn
 }
+
+output "summary_state_machine_arn" {
+  value = aws_sfn_state_machine.weekly_summary.arn
+}
