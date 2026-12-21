@@ -62,10 +62,27 @@ resource "aws_sfn_state_machine" "weekly_summary" {
 
       NoActivity = { Type = "Succeed" }
 
-      # Étape 4 : texte provisoire, à remplacer par l'appel à Bedrock
+      # Étape 4 : Bedrock rédige le résumé, appelé directement, sans Lambda
       GenerateSummary = {
-        Type   = "Pass"
-        Assign = { summary = "{% 'Test : ' & $count($stats) & ' sport(s) en ' & $week %}" }
+        Type     = "Task"
+        Resource = "arn:aws:states:::aws-sdk:bedrockruntime:converse"
+        Arguments = {
+          ModelId = "eu.anthropic.claude-haiku-5-5"
+          Messages = [{
+            Role = "user"
+            Content = [{
+              Text = "{% 'Tu es un coach sportif. Écris en français un résumé de 3 ou 4 phrases, sur un ton encourageant, en texte simple. Utilise seulement les chiffres fournis : count est le nombre de séances par sport. Voici les chiffres de la semaine ' & $week & ' : ' & $string($stats) %}"
+            }]
+          }]
+          InferenceConfig = { MaxTokens = 300 }
+        }
+        Retry = [{
+          ErrorEquals     = ["BedrockRuntime.ThrottlingException", "BedrockRuntime.ServiceUnavailableException", "BedrockRuntime.InternalServerException"] # erreurs passagères uniquement
+          IntervalSeconds = 5
+          MaxAttempts     = 3
+          BackoffRate     = 2
+        }]
+        Assign = { summary = "{% $states.result.Output.Message.Content[0].Text %}" }
         Next   = "SendEmail"
       }
 
@@ -98,6 +115,14 @@ data "aws_iam_policy_document" "summary" {
   statement {
     actions   = ["sns:Publish"]
     resources = [aws_sns_topic.activities.arn]
+  }
+  statement {
+    # Le profil répartit les appels entre plusieurs régions d'Europe : il faut le droit sur le profil et sur le modèle
+    actions = ["bedrock:InvokeModel"]
+    resources = [
+      "arn:aws:bedrock:eu-west-3:${data.aws_caller_identity.current.account_id}:inference-profile/eu.anthropic.claude-haiku-5-5",
+      "arn:aws:bedrock:*::foundation-model/anthropic.claude-haiku-5-5",
+    ]
   }
   statement {
     actions   = ["xray:PutTraceSegments", "xray:PutTelemetryRecords", "xray:GetSamplingRules", "xray:GetSamplingTargets"]
