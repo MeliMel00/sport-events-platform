@@ -24,19 +24,19 @@ resource "aws_sfn_state_machine" "weekly_summary" {
 
   definition = jsonencode({
     QueryLanguage = "JSONata"
-    StartAt       = "Preparer"
+    StartAt       = "ComputeWeek"
     States = {
       # Étape 1 : la semaine ISO d'il y a 7 jours (604 800 000 ms), ex. 2026-W51
-      Preparer = {
+      ComputeWeek = {
         Type = "Pass"
         Assign = {
           week = "{% $fromMillis($toMillis($now()) - 604800000, '[X0001]-W[W01]') %}"
         }
-        Next = "Lire"
+        Next = "ReadStats"
       }
 
       # Étape 2 : les compteurs de la semaine. Scan, car la table n'a pas de clé de tri
-      Lire = {
+      ReadStats = {
         Type     = "Task"
         Resource = "arn:aws:states:::aws-sdk:dynamodb:scan"
         Arguments = {
@@ -47,30 +47,47 @@ resource "aws_sfn_state_machine" "weekly_summary" {
           }
         }
         Assign = { stats = "{% $states.result.Items %}" }
-        Next   = "Choisir"
+        Next   = "HasActivities"
       }
 
       # Étape 3 : aucune activité, on s'arrête sans appeler l'IA
-      Choisir = {
+      HasActivities = {
         Type = "Choice"
         Choices = [{
           Condition = "{% $count($stats) >= 1 %}"
-          Next      = "Rediger"
+          Next      = "GenerateSummary"
         }]
-        Default = "RienAFaire"
+        Default = "NoActivity"
       }
 
-      RienAFaire = { Type = "Succeed" }
+      NoActivity = { Type = "Succeed" }
 
-      # Étape 4 : texte provisoire, à remplacer par l'appel à Bedrock
-      Rediger = {
-        Type   = "Pass"
-        Assign = { summary = "{% 'Test : ' & $count($stats) & ' sport(s) en ' & $week %}" }
-        Next   = "Envoyer"
+      # Étape 4 : Bedrock rédige le résumé, appelé directement, sans Lambda
+      GenerateSummary = {
+        Type     = "Task"
+        Resource = "arn:aws:states:::aws-sdk:bedrockruntime:converse"
+        Arguments = {
+          ModelId = "eu.anthropic.claude-haiku-5-5"
+          Messages = [{
+            Role = "user"
+            Content = [{
+              Text = "{% 'Tu es un coach sportif. Écris en français un résumé de 3 ou 4 phrases, sur un ton encourageant, en texte simple. Utilise seulement les chiffres fournis : count est le nombre de séances par sport. Voici les chiffres de la semaine ' & $week & ' : ' & $string($stats) %}"
+            }]
+          }]
+          InferenceConfig = { MaxTokens = 300 }
+        }
+        Retry = [{
+          ErrorEquals     = ["BedrockRuntime.ThrottlingException", "BedrockRuntime.ServiceUnavailableException", "BedrockRuntime.InternalServerException"] # erreurs passagères uniquement
+          IntervalSeconds = 5
+          MaxAttempts     = 3
+          BackoffRate     = 2
+        }]
+        Assign = { summary = "{% $states.result.Output.Message.Content[0].Text %}" }
+        Next   = "SendEmail"
       }
 
       # Étape 5 : l'email, par le topic des activités
-      Envoyer = {
+      SendEmail = {
         Type     = "Task"
         Resource = "arn:aws:states:::sns:publish"
         Arguments = {
@@ -98,6 +115,14 @@ data "aws_iam_policy_document" "summary" {
   statement {
     actions   = ["sns:Publish"]
     resources = [aws_sns_topic.activities.arn]
+  }
+  statement {
+    # Le profil répartit les appels entre plusieurs régions d'Europe : il faut le droit sur le profil et sur le modèle
+    actions = ["bedrock:InvokeModel"]
+    resources = [
+      "arn:aws:bedrock:eu-west-3:${data.aws_caller_identity.current.account_id}:inference-profile/eu.anthropic.claude-haiku-5-5",
+      "arn:aws:bedrock:*::foundation-model/anthropic.claude-haiku-5-5",
+    ]
   }
   statement {
     actions   = ["xray:PutTraceSegments", "xray:PutTelemetryRecords", "xray:GetSamplingRules", "xray:GetSamplingTargets"]

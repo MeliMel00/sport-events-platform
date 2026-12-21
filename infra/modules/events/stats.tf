@@ -24,20 +24,20 @@ resource "aws_sfn_state_machine" "weekly_stats" {
 
   definition = jsonencode({
     QueryLanguage = "JSONata"
-    StartAt       = "Preparer"
+    StartAt       = "ComputeWeek"
     States = {
       # Étape 1 : extraire l'activité et calculer la semaine ISO (ex. 2026-W47)
-      Preparer = {
+      ComputeWeek = {
         Type = "Pass"
         Assign = {
           activity = "{% $states.input.detail.dynamodb.NewImage %}"
           week     = "{% $fromMillis($toMillis($states.input.detail.dynamodb.NewImage.date.S), '[X0001]-W[W01]') %}"
         }
-        Next = "Compter"
+        Next = "IncrementStats"
       }
 
       # Étape 2 : +1 au compteur, seulement si l'activité n'a pas déjà été comptée
-      Compter = {
+      IncrementStats = {
         Type     = "Task"
         Resource = "arn:aws:states:::dynamodb:updateItem" # appel direct à DynamoDB, sans Lambda
         Arguments = {
@@ -62,13 +62,13 @@ resource "aws_sfn_state_machine" "weekly_stats" {
         }]
         Catch = [{
           ErrorEquals = ["DynamoDB.ConditionalCheckFailedException"] # activité déjà comptée
-          Next        = "DejaComptee"
+          Next        = "AlreadyCounted"
         }]
         End = true
       }
 
       # Un doublon n'est pas une erreur : l'exécution réussit
-      DejaComptee = { Type = "Succeed" }
+      AlreadyCounted = { Type = "Succeed" }
     }
   })
 }
