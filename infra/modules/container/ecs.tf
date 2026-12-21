@@ -16,20 +16,12 @@ resource "aws_cloudwatch_log_group" "this" {
   retention_in_days = 7
 }
 
-# ECS crée ce groupe lui-même s'il n'existe pas, et il survivrait alors au destroy.
-resource "aws_cloudwatch_log_group" "container_insights" {
-  name              = "/aws/ecs/containerinsights/sport-events-platform/performance"
-  retention_in_days = 1
-}
-
 resource "aws_ecs_cluster" "this" {
   name = "sport-events-platform"
 
-  depends_on = [aws_cloudwatch_log_group.container_insights]
-
   setting {
     name  = "containerInsights"
-    value = "enabled"
+    value = "disabled" # activé, ECS recrée son groupe de logs pendant le destroy et bloque l'apply suivant
   }
 }
 

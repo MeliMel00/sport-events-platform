@@ -44,3 +44,4 @@ skip-check:
   - CKV_AWS_91 # journaux d'accès ALB : demandent un bucket de plus, les logs du conteneur suffisent ici
   - CKV_AWS_150 # protection contre la suppression : empêcherait le destroy de fin de séance
   - CKV_AWS_136 # ECR chiffré par KMS : clé payante ; ECR chiffre déjà en AES-256 par défaut
+  - CKV_AWS_65 # Container Insights : ECS recrée son groupe de logs après le destroy, ce qui bloque l'apply suivant ; les métriques de base suffisent ici
