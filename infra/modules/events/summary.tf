@@ -24,19 +24,19 @@ resource "aws_sfn_state_machine" "weekly_summary" {
 
   definition = jsonencode({
     QueryLanguage = "JSONata"
-    StartAt       = "Preparer"
+    StartAt       = "ComputeWeek"
     States = {
       # Étape 1 : la semaine ISO d'il y a 7 jours (604 800 000 ms), ex. 2026-W51
-      Preparer = {
+      ComputeWeek = {
         Type = "Pass"
         Assign = {
           week = "{% $fromMillis($toMillis($now()) - 604800000, '[X0001]-W[W01]') %}"
         }
-        Next = "Lire"
+        Next = "ReadStats"
       }
 
       # Étape 2 : les compteurs de la semaine. Scan, car la table n'a pas de clé de tri
-      Lire = {
+      ReadStats = {
         Type     = "Task"
         Resource = "arn:aws:states:::aws-sdk:dynamodb:scan"
         Arguments = {
@@ -47,30 +47,30 @@ resource "aws_sfn_state_machine" "weekly_summary" {
           }
         }
         Assign = { stats = "{% $states.result.Items %}" }
-        Next   = "Choisir"
+        Next   = "HasActivities"
       }
 
       # Étape 3 : aucune activité, on s'arrête sans appeler l'IA
-      Choisir = {
+      HasActivities = {
         Type = "Choice"
         Choices = [{
           Condition = "{% $count($stats) >= 1 %}"
-          Next      = "Rediger"
+          Next      = "GenerateSummary"
         }]
-        Default = "RienAFaire"
+        Default = "NoActivity"
       }
 
-      RienAFaire = { Type = "Succeed" }
+      NoActivity = { Type = "Succeed" }
 
       # Étape 4 : texte provisoire, à remplacer par l'appel à Bedrock
-      Rediger = {
+      GenerateSummary = {
         Type   = "Pass"
         Assign = { summary = "{% 'Test : ' & $count($stats) & ' sport(s) en ' & $week %}" }
-        Next   = "Envoyer"
+        Next   = "SendEmail"
       }
 
       # Étape 5 : l'email, par le topic des activités
-      Envoyer = {
+      SendEmail = {
         Type     = "Task"
         Resource = "arn:aws:states:::sns:publish"
         Arguments = {
