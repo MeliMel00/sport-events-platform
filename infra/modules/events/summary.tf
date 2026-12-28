@@ -82,8 +82,27 @@ resource "aws_sfn_state_machine" "weekly_summary" {
           MaxAttempts     = 3
           BackoffRate     = 2
         }]
-        Assign = { summary = "{% $states.result.Output.Message.Content[0].Text %}" }
-        Next   = "SendEmail"
+        Assign = {
+          summary    = "{% $states.result.Output.Message.Content[0].Text %}"
+          stopReason = "{% $states.result.StopReason %}"
+        }
+        Next = "IsSummaryComplete"
+      }
+
+      # Le texte est-il complet ? Un texte coupé n'est pas une erreur pour Bedrock
+      IsSummaryComplete = {
+        Type = "Choice"
+        Choices = [{
+          Condition = "{% $stopReason = 'end_turn' %}"
+          Next      = "SendEmail"
+        }]
+        Default = "SummaryIncomplete"
+      }
+
+      SummaryIncomplete = {
+        Type  = "Fail"
+        Error = "SummaryIncomplete"
+        Cause = "{% 'Bedrock stopped with: ' & $stopReason %}"
       }
 
       # Étape 5 : l'email, par le topic des activités
