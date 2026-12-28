@@ -40,8 +40,10 @@ resource "aws_sfn_state_machine" "weekly_summary" {
         Type     = "Task"
         Resource = "arn:aws:states:::aws-sdk:dynamodb:scan"
         Arguments = {
-          TableName        = var.table_name
-          FilterExpression = "begins_with(id, :prefix)"
+          TableName                = var.table_name
+          FilterExpression         = "begins_with(id, :prefix)"
+          ProjectionExpression     = "id, #count"
+          ExpressionAttributeNames = { "#count" = "count" }
           ExpressionAttributeValues = {
             ":prefix" = { S = "{% 'stats#' & $week & '#' %}" }
           }
